@@ -6,7 +6,9 @@ import { FileWarning, SearchX } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { DocumentError } from "@/lib/document/migrations";
 import { createEditorStore, type EditorStore } from "@/lib/editor/store";
-import { getProjectRepository } from "@/lib/persistence";
+import { useAssets } from "@/lib/assets/store";
+import { getProjectRepository, getThumbnailRepository } from "@/lib/persistence";
+import { startThumbnailSync } from "@/lib/export/thumbnails";
 import { EditorSkeleton } from "./editor-entry";
 import { EditorProvider } from "./editor-context";
 import { EditorShell } from "./editor-shell";
@@ -28,17 +30,19 @@ function LoadedEditor({ id }: { id: string }) {
   useEffect(() => {
     let cancelled = false;
     let store: EditorStore | null = null;
+    let stopThumbs: (() => void) | null = null;
     const repo = getProjectRepository();
 
     const flush = () => void store?.getState().flush();
     const onVisibility = () => document.visibilityState === "hidden" && flush();
 
-    repo
-      .get(id)
-      .then((project) => {
+    // Load the upload library first so custom fonts are registered before text is measured.
+    Promise.all([repo.get(id), useAssets.getState().load()])
+      .then(([project]) => {
         if (cancelled) return;
         if (!project) return setState({ status: "missing" });
         store = createEditorStore(project, repo);
+        stopThumbs = startThumbnailSync(store, getThumbnailRepository());
         document.addEventListener("visibilitychange", onVisibility);
         window.addEventListener("pagehide", flush);
         setState({ status: "ready", store });
@@ -56,6 +60,7 @@ function LoadedEditor({ id }: { id: string }) {
       cancelled = true;
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", flush);
+      stopThumbs?.();
       flush();
     };
   }, [id]);

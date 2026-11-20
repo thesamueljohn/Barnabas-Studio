@@ -16,6 +16,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "dexie": "^4.4.7",
+    "jszip": "^3.10.2",
     "konva": "^10.9.1",
     "lucide-react": "^1.76.0",
     "motion": "^14.14.0",

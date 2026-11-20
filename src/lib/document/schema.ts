@@ -18,6 +18,14 @@ const baseElement = {
   hidden: z.boolean(),
 };
 
+export const shadowSchema = z.object({
+  color: hexColor,
+  blur: z.number().min(0),
+  offsetX: z.number(),
+  offsetY: z.number(),
+  opacity: z.number().min(0).max(1),
+});
+
 export const textElementSchema = z.object({
   ...baseElement,
   type: z.literal("text"),
@@ -33,6 +41,7 @@ export const textElementSchema = z.object({
   color: hexColor,
   /** Name of the bulk-generation variable this text is bound to, e.g. "quote". */
   variable: z.string().optional(),
+  shadow: shadowSchema.optional(),
 });
 
 export const shapeElementSchema = z.object({
@@ -59,6 +68,20 @@ export const imageElementSchema = z.object({
   assetId: z.string().min(1),
   /** Bulk-generation variable that supplies the image, if any. */
   variable: z.string().optional(),
+  /** How the image fills its frame. Defaults to "cover". */
+  fit: z.enum(["cover", "contain", "stretch"]).optional(),
+  /** Extra zoom inside the frame (>= 1). */
+  zoom: z.number().min(1).max(10).optional(),
+  /** Focal point 0..1 used to pan the visible area when zoomed/cropped. */
+  focusX: z.number().min(0).max(1).optional(),
+  focusY: z.number().min(0).max(1).optional(),
+  cornerRadius: z.number().min(0).optional(),
+  /** -1..1 */
+  brightness: z.number().min(-1).max(1).optional(),
+  /** -100..100 */
+  contrast: z.number().min(-100).max(100).optional(),
+  blur: z.number().min(0).max(40).optional(),
+  grayscale: z.boolean().optional(),
 });
 
 export const elementSchema = z.discriminatedUnion("type", [
@@ -95,6 +118,7 @@ export const projectSchema = z.object({
   updatedAt: z.number(),
 });
 
+export type Shadow = z.infer<typeof shadowSchema>;
 export type TextElement = z.infer<typeof textElementSchema>;
 export type ShapeElement = z.infer<typeof shapeElementSchema>;
 export type LineElement = z.infer<typeof lineElementSchema>;

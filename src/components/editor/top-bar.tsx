@@ -2,41 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, Check, Download, Loader2, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Loader2, Magnet, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { renameProject } from "@/lib/editor/commands/project";
 import { useEditor, useEditorStore } from "./editor-context";
+import { ExportDialog } from "./export-dialog";
+import { IconAction } from "./icon-action";
 
 const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4];
-
-function IconAction({
-  label,
-  shortcut,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string;
-  shortcut?: string;
-  disabled?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label={label} disabled={disabled} onClick={onClick} />}
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>
-        {label}
-        {shortcut ? ` (${shortcut})` : ""}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
 
 function ProjectName() {
   const store = useEditorStore();
@@ -92,6 +68,62 @@ function SaveStatus() {
         </span>
       )}
     </div>
+  );
+}
+
+function SnapControls() {
+  const store = useEditorStore();
+  const snap = useEditor((s) => s.snap);
+  const width = useEditor((s) => s.project.width);
+  return (
+    <Popover>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              aria-label="Snapping settings"
+              className={buttonVariants({ variant: snap.enabled ? "secondary" : "ghost", size: "icon-sm" })}
+            />
+          }
+        >
+          <Magnet />
+        </TooltipTrigger>
+        <TooltipContent>Snapping {snap.enabled ? "on" : "off"}</TooltipContent>
+      </Tooltip>
+      <PopoverContent align="end" className="w-64 gap-3">
+        <label className="flex items-center justify-between text-sm font-medium">
+          Snap to guides
+          <Switch aria-label="Snap to guides" checked={snap.enabled} onCheckedChange={(enabled) => store.getState().setSnap({ enabled })} />
+        </label>
+        <label className="grid gap-1.5 text-xs text-muted-foreground">
+          Snap distance: {snap.thresholdPx}px
+          <input
+            type="range"
+            aria-label="Snap distance"
+            min={2}
+            max={20}
+            value={snap.thresholdPx}
+            onChange={(e) => store.getState().setSnap({ thresholdPx: Number(e.target.value) })}
+            className="accent-[var(--primary)]"
+          />
+        </label>
+        <label className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span>
+            Safe margin
+            <span className="block text-[11px]">0 turns margin guides off</span>
+          </span>
+          <input
+            type="number"
+            aria-label="Safe margin"
+            min={0}
+            max={Math.floor(width / 2) - 1}
+            value={snap.margin}
+            onChange={(e) => store.getState().setSnap({ margin: Math.max(0, Number(e.target.value) || 0) })}
+            className="h-8 w-20 rounded-lg border border-input bg-transparent px-2 text-right text-sm text-foreground tabular-nums"
+          />
+        </label>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -167,15 +199,9 @@ export function TopBar() {
       <span className="hidden text-xs tabular-nums text-muted-foreground md:block" data-testid="canvas-size">
         {width} × {height} px
       </span>
+      <SnapControls />
       <ZoomControls />
-      <Tooltip>
-        <TooltipTrigger render={<span tabIndex={0} className="inline-flex" />}>
-          <Button size="sm" disabled aria-label="Export (available in Phase 2)">
-            <Download /> Export
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Export arrives with the canvas editor (Phase 2)</TooltipContent>
-      </Tooltip>
+      <ExportDialog />
     </header>
   );
 }

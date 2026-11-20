@@ -1,0 +1,418 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import type Konva from "konva";
+import { Layer, Stage, Transformer } from "react-konva";
+import { useAssetImages } from "@/hooks/use-asset-images";
+import { useFontsVersion } from "@/hooks/use-fonts-ready";
+import { boxesIntersect, normalizeBox, rotatedBounds, unionBox, type Box } from "@/lib/canvas/geometry";
+import { ROTATION_SNAPS } from "@/lib/canvas/nodeConfig";
+import { snapAxisValue, snapMove, type SnapSettings } from "@/lib/canvas/snapping";
+import { removeElements, updateElements, updateElementsEach } from "@/lib/editor/commands/elements";
+import { DND_MIME, insertDescriptor, type InsertDescriptor } from "@/lib/editor/insert";
+import { getActivePage, selectActivePage, zoomOf } from "@/lib/editor/selectors";
+import type { DesignElement, TextElement } from "@/lib/document/schema";
+import { useEditor, useEditorStore } from "@/components/editor/editor-context";
+import type { ElementHandlers } from "./element-node";
+import { GuideOverlay } from "./guides";
+import { PageScene } from "./page-scene";
+import { TextEditor } from "./text-editor";
+
+/** Pasteboard margin (screen px) around the page so edge handles stay reachable. */
+export const STAGE_PAD = 56;
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const normalizeAngle = (a: number) => round2(((a % 360) + 360) % 360);
+
+interface DragItem {
+  el: DesignElement;
+  x: number;
+  y: number;
+}
+
+export function CanvasStage() {
+  const store = useEditorStore();
+  const page = useEditor(selectActivePage);
+  const width = useEditor((s) => s.project.width);
+  const height = useEditor((s) => s.project.height);
+  const zoom = useEditor(zoomOf);
+  const selectedIds = useEditor((s) => s.selectedIds);
+  const editingTextId = useEditor((s) => s.editingTextId);
+  const images = useAssetImages(page);
+  const fontsVersion = useFontsVersion(page);
+
+  const stageRef = useRef<Konva.Stage>(null);
+  const overlayRef = useRef<Konva.Layer>(null);
+  const trRef = useRef<Konva.Transformer>(null);
+  const nodes = useRef(new Map<string, Konva.Group>());
+  const guides = useRef<GuideOverlay | null>(null);
+  const drag = useRef<{ items: DragItem[]; others: Box[] } | null>(null);
+  const resize = useRef<{ others: Box[]; moving: Box } | null>(null);
+  const marquee = useRef<{ origin: { x: number; y: number }; additive: boolean; base: string[] } | null>(null);
+  const measureQueue = useRef(new Map<string, number>());
+
+  // Handlers read the live page from the store instead of closing over render-time values.
+  const currentPage = useCallback(() => {
+    const s = store.getState();
+    return getActivePage(s.project, s.activePageId);
+  }, [store]);
+
+  const snapSettings = useCallback((): SnapSettings => {
+    const s = store.getState();
+    return { enabled: s.snap.enabled, threshold: s.snap.thresholdPx / zoomOf(s), margin: s.snap.margin };
+  }, [store]);
+  const canvasSize = useCallback(() => {
+    const { project } = store.getState();
+    return { width: project.width, height: project.height };
+  }, [store]);
+
+  // Overlay (guides + marquee) lives for the lifetime of the stage.
+  useEffect(() => {
+    const layer = overlayRef.current;
+    if (!layer) return;
+    const overlay = new GuideOverlay(layer);
+    guides.current = overlay;
+    return () => {
+      overlay.destroy();
+      guides.current = null;
+    };
+  }, []);
+
+  // ---- Element handlers (stable identity; all state is read lazily from the store) ----------
+  const handlers = useMemo<ElementHandlers>(() => {
+    const othersBoxes = (excluded: ReadonlySet<string>) =>
+      currentPage().elements.filter((e) => !e.hidden && !excluded.has(e.id)).map(rotatedBounds);
+
+    return {
+      registerNode: (id, node) => {
+        if (node) nodes.current.set(id, node);
+        else nodes.current.delete(id);
+      },
+
+      onPointerDown: (el, e) => {
+        const s = store.getState();
+        const additive = "shiftKey" in e.evt && (e.evt.shiftKey || e.evt.ctrlKey || e.evt.metaKey);
+        if (additive) {
+          if (el.locked) return;
+          s.select(s.selectedIds.includes(el.id) ? s.selectedIds.filter((id) => id !== el.id) : [...s.selectedIds.filter((id) => !currentPage().elements.find((x) => x.id === id)?.locked), el.id]);
+        } else if (!s.selectedIds.includes(el.id)) s.select([el.id]);
+      },
+
+      onDragStart: (el) => {
+        const s = store.getState();
+        const ids = new Set(s.selectedIds.includes(el.id) ? s.selectedIds : [el.id]);
+        const items = currentPage().elements.filter((e) => ids.has(e.id) && !e.locked).map((e) => ({ el: e, x: e.x, y: e.y }));
+        drag.current = { items, others: othersBoxes(ids) };
+      },
+
+      onDragMove: (el) => {
+        const ctx = drag.current;
+        const node = nodes.current.get(el.id);
+        const lead = ctx?.items.find((i) => i.el.id === el.id);
+        if (!ctx || !node || !lead) return;
+        const dx = node.x() - lead.x;
+        const dy = node.y() - lead.y;
+        // Snap on the union of the rotated bounds of everything being dragged.
+        const moving = unionBox(ctx.items.map((i) => rotatedBounds({ ...i.el, x: i.x + dx, y: i.y + dy })))!;
+        const snap = snapMove(moving, ctx.others, canvasSize(), snapSettings());
+        const fdx = dx + snap.dx;
+        const fdy = dy + snap.dy;
+        for (const i of ctx.items) nodes.current.get(i.el.id)?.position({ x: i.x + fdx, y: i.y + fdy });
+        const snapped = { ...moving, x: moving.x + snap.dx, y: moving.y + snap.dy };
+        guides.current?.show(snap, { text: `${Math.round(snapped.x)}, ${Math.round(snapped.y)}`, box: snapped }, zoomOf(store.getState()));
+      },
+
+      onDragEnd: () => {
+        const ctx = drag.current;
+        drag.current = null;
+        guides.current?.clear();
+        if (!ctx) return;
+        const patches = new Map<string, Partial<DesignElement>>();
+        for (const i of ctx.items) {
+          const n = nodes.current.get(i.el.id);
+          if (n) patches.set(i.el.id, { x: round2(n.x()), y: round2(n.y()) });
+        }
+        const s = store.getState();
+        s.dispatch(updateElementsEach(s.activePageId, patches));
+      },
+
+      onDoubleClick: (el) => {
+        if (el.type === "text" && !el.locked) store.getState().setEditingText(el.id);
+      },
+
+      // Text height is derived from layout. Batch measurements into one silent (no-undo) update.
+      onMeasure: (id, h) => {
+        const q = measureQueue.current;
+        if (q.size === 0) {
+          queueMicrotask(() => {
+            const patches = new Map<string, Partial<DesignElement>>();
+            for (const [pid, ph] of q) patches.set(pid, { height: Math.max(1, round2(ph)) });
+            q.clear();
+            const s = store.getState();
+            s.dispatch(updateElementsEach(s.activePageId, patches), { history: false });
+          });
+        }
+        q.set(id, h);
+      },
+    };
+  }, [store, snapSettings, canvasSize, currentPage]);
+
+  // ---- Transformer wiring ------------------------------------------------------------------
+  const selectedEls = useMemo(() => {
+    const set = new Set(selectedIds);
+    return page.elements.filter((e) => set.has(e.id));
+  }, [page.elements, selectedIds]);
+  const onlyLocked = selectedEls.length > 0 && selectedEls.every((e) => e.locked);
+  const allText = selectedEls.length > 0 && selectedEls.every((e) => e.type === "text");
+  const allLines = selectedEls.length > 0 && selectedEls.every((e) => e.type === "line");
+
+  useEffect(() => {
+    const tr = trRef.current;
+    if (!tr) return;
+    const picked = editingTextId ? [] : selectedEls.map((e) => nodes.current.get(e.id)).filter((n): n is Konva.Group => Boolean(n));
+    tr.nodes(picked);
+    tr.getLayer()?.batchDraw();
+  }, [selectedEls, editingTextId, page.elements]);
+
+  const enabledAnchors = allLines
+    ? ["middle-left", "middle-right"]
+    : allText
+      ? ["top-left", "top-right", "bottom-left", "bottom-right", "middle-left", "middle-right"]
+      : undefined;
+
+  const stageToDoc = useCallback((abs: { x: number; y: number }) => {
+    const z = zoomOf(store.getState());
+    return { x: (abs.x - STAGE_PAD) / z, y: (abs.y - STAGE_PAD) / z };
+  }, [store]);
+  const docToStage = useCallback((p: { x: number; y: number }) => {
+    const z = zoomOf(store.getState());
+    return { x: p.x * z + STAGE_PAD, y: p.y * z + STAGE_PAD };
+  }, [store]);
+
+  const onTransformStart = () => {
+    const ids = new Set(selectedEls.map((e) => e.id));
+    resize.current = {
+      others: currentPage().elements.filter((e) => !e.hidden && !ids.has(e.id)).map(rotatedBounds),
+      moving: unionBox(selectedEls.map(rotatedBounds)) ?? { x: 0, y: 0, width: 1, height: 1 },
+    };
+  };
+
+  /** Snap the dragged edge while resizing unrotated selections (rotated ones resize freely). */
+  const anchorDragBound = useCallback(
+    (_old: { x: number; y: number }, pos: { x: number; y: number }) => {
+      const tr = trRef.current;
+      const ctx = resize.current;
+      const anchor = tr?.getActiveAnchor();
+      if (!tr || !ctx || !anchor || anchor === "rotater" || Math.abs(tr.rotation()) > 0.01) return pos;
+      const settings = snapSettings();
+      if (!settings.enabled) return pos;
+      const doc = stageToDoc(pos);
+      const next = { ...pos };
+      const shown = [];
+      if (/left|right/.test(anchor)) {
+        const r = snapAxisValue("x", doc.x, ctx.moving, ctx.others, canvasSize(), settings);
+        if (r) {
+          next.x = docToStage({ x: r.value, y: 0 }).x;
+          shown.push(r.guide);
+        }
+      }
+      if (/top|bottom/.test(anchor)) {
+        const r = snapAxisValue("y", doc.y, ctx.moving, ctx.others, canvasSize(), settings);
+        if (r) {
+          next.y = docToStage({ x: 0, y: r.value }).y;
+          shown.push(r.guide);
+        }
+      }
+      guides.current?.show({ guides: shown, spacing: [] }, null, zoomOf(store.getState()));
+      return next;
+    },
+    [snapSettings, stageToDoc, docToStage, canvasSize, store],
+  );
+
+  const onTransform = () => {
+    const tr = trRef.current;
+    if (!tr) return;
+    const anchor = tr.getActiveAnchor();
+    // Text reflows when dragged from a side handle instead of stretching its glyphs.
+    if (allText && (anchor === "middle-left" || anchor === "middle-right")) {
+      for (const node of tr.nodes()) {
+        const child = (node as Konva.Group).findOne<Konva.Text>("Text");
+        const sx = node.scaleX();
+        if (child && sx !== 1) {
+          child.width(Math.max(20, child.width() * sx));
+          node.scaleX(1);
+        }
+      }
+    }
+    // Live size readout, in document units (client rects are in absolute stage pixels).
+    const rects = tr.nodes().map((n) => n.getClientRect({ skipShadow: true, skipStroke: true }));
+    const union = unionBox(rects);
+    if (union) {
+      const z = zoomOf(store.getState());
+      const origin = stageToDoc({ x: union.x, y: union.y });
+      const doc = { x: origin.x, y: origin.y, width: union.width / z, height: union.height / z };
+      guides.current?.show({ guides: [], spacing: [] }, { text: `${Math.round(doc.width)} × ${Math.round(doc.height)}`, box: doc }, z);
+    }
+  };
+
+  const onTransformEnd = () => {
+    const tr = trRef.current;
+    resize.current = null;
+    guides.current?.clear();
+    if (!tr) return;
+    const patches = new Map<string, Partial<DesignElement>>();
+    for (const node of tr.nodes()) {
+      const el = currentPage().elements.find((e) => e.id === node.id());
+      if (!el) continue;
+      const sx = Math.abs(node.scaleX());
+      const sy = Math.abs(node.scaleY());
+      const base = { x: round2(node.x()), y: round2(node.y()), rotation: normalizeAngle(node.rotation()) };
+      let patch: Partial<DesignElement>;
+      if (el.type === "text") {
+        const child = (node as Konva.Group).findOne<Konva.Text>("Text");
+        patch = { ...base, width: round2(Math.max(20, (child?.width() ?? el.width) * sx)), fontSize: round2(Math.max(6, el.fontSize * sy)) };
+      } else if (el.type === "line") {
+        patch = { ...base, width: round2(Math.max(8, el.width * sx)) };
+      } else {
+        patch = { ...base, width: round2(Math.max(4, el.width * sx)), height: round2(Math.max(4, el.height * sy)) };
+      }
+      node.scale({ x: 1, y: 1 });
+      patches.set(el.id, patch);
+    }
+    const s = store.getState();
+    s.dispatch(updateElementsEach(s.activePageId, patches));
+  };
+
+  // ---- Marquee selection + click-to-deselect -----------------------------------------------
+  const onStageDown = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+    const stage = e.target.getStage();
+    const isBackground = e.target === stage || e.target.name() === "page-bg";
+    if (!stage || !isBackground) return;
+    const p = stage.getRelativePointerPosition();
+    if (!p) return;
+    const additive = "shiftKey" in e.evt && e.evt.shiftKey;
+    const s = store.getState();
+    marquee.current = { origin: p, additive, base: additive ? s.selectedIds : [] };
+    if (!additive) s.select([]);
+  };
+
+  useEffect(() => {
+    function move() {
+      const m = marquee.current;
+      const stage = stageRef.current;
+      const p = stage?.getRelativePointerPosition();
+      if (!m || !p) return;
+      const box = normalizeBox(m.origin.x, m.origin.y, p.x, p.y);
+      if (box.width < 3 && box.height < 3) return;
+      guides.current?.showMarquee(box);
+      const hits = currentPage().elements
+        .filter((el) => !el.hidden && !el.locked && boxesIntersect(rotatedBounds(el), box))
+        .map((el) => el.id);
+      store.getState().select([...new Set([...m.base, ...hits])]);
+    }
+    function up() {
+      if (marquee.current) {
+        marquee.current = null;
+        guides.current?.hideMarquee();
+      }
+    }
+    // Stage coordinates follow the pointer; window listeners keep working if the cursor leaves the canvas.
+    window.addEventListener("mouseup", up);
+    window.addEventListener("touchend", up);
+    stageRef.current?.on("mousemove touchmove", move);
+    const stage = stageRef.current;
+    return () => {
+      window.removeEventListener("mouseup", up);
+      window.removeEventListener("touchend", up);
+      stage?.off("mousemove touchmove", move);
+    };
+  }, [store, currentPage]);
+
+  // ---- Drop: panel items and OS image files ------------------------------------------------
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const at = stageToDoc({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    const payload = e.dataTransfer.getData(DND_MIME);
+    if (payload) {
+      try {
+        insertDescriptor(store, JSON.parse(payload) as InsertDescriptor, at);
+      } catch {
+        /* ignore malformed payloads */
+      }
+    }
+  };
+
+  const editing = editingTextId ? (page.elements.find((e) => e.id === editingTextId) as TextElement | undefined) : undefined;
+  const stageW = width * zoom + STAGE_PAD * 2;
+  const stageH = height * zoom + STAGE_PAD * 2;
+
+  return (
+    <div
+      className="relative"
+      style={{ width: stageW, height: stageH }}
+      onDragOver={(e) => e.dataTransfer.types.includes(DND_MIME) && e.preventDefault()}
+      onDrop={onDrop}
+    >
+      <div
+        aria-hidden
+        data-testid="page-frame"
+        data-bg={page.background.kind === "color" ? page.background.color : "image"}
+        className="pointer-events-none absolute bg-white shadow-[0_1px_3px_rgb(0_0_0/0.12),0_8px_30px_rgb(0_0_0/0.08)]"
+        style={{ left: STAGE_PAD, top: STAGE_PAD, width: width * zoom, height: height * zoom }}
+      />
+      <Stage
+        ref={stageRef}
+        width={stageW}
+        height={stageH}
+        x={STAGE_PAD}
+        y={STAGE_PAD}
+        scaleX={zoom}
+        scaleY={zoom}
+        onMouseDown={onStageDown}
+        onTouchStart={onStageDown}
+        data-testid="canvas-stage"
+      >
+        <PageScene page={page} width={width} height={height} images={images} handlers={handlers} editingTextId={editingTextId} fontsVersion={fontsVersion} />
+        <Layer ref={overlayRef}>
+          <Transformer
+            ref={trRef}
+            flipEnabled={false}
+            ignoreStroke
+            rotateEnabled={!onlyLocked}
+            resizeEnabled={!onlyLocked}
+            enabledAnchors={enabledAnchors}
+            borderStroke="#2f6f5e"
+            borderStrokeWidth={1.5}
+            anchorStroke="#2f6f5e"
+            anchorFill="#ffffff"
+            anchorSize={10}
+            anchorCornerRadius={3}
+            rotateAnchorOffset={26}
+            rotationSnaps={ROTATION_SNAPS}
+            rotationSnapTolerance={4}
+            boundBoxFunc={(oldBox, newBox) => (newBox.width < 10 || newBox.height < 4 ? oldBox : newBox)}
+            anchorDragBoundFunc={anchorDragBound}
+            onTransformStart={onTransformStart}
+            onTransform={onTransform}
+            onTransformEnd={onTransformEnd}
+          />
+        </Layer>
+      </Stage>
+      {editing && (
+        <TextEditor
+          key={editing.id}
+          el={editing}
+          zoom={zoom}
+          pad={STAGE_PAD}
+          onCommit={(text) => {
+            const s = store.getState();
+            s.setEditingText(null);
+            if (text.trim() === "") s.dispatch(removeElements(s.activePageId, [editing.id]));
+            else s.dispatch(updateElements(s.activePageId, [editing.id], { text }));
+          }}
+        />
+      )}
+    </div>
+  );
+}

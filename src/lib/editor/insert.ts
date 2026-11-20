@@ -1,0 +1,53 @@
+import {
+  createImageElement,
+  createLineElement,
+  createShapeElement,
+  createTextElement,
+  type ShapePreset,
+  type TextPreset,
+} from "@/lib/document/elements";
+import type { DesignElement } from "@/lib/document/schema";
+import { addElements } from "./actions";
+import type { EditorStore } from "./store";
+
+/** Describes something the user can add to the canvas. Also used as the drag-and-drop payload. */
+export type InsertDescriptor =
+  | { type: "text"; preset: TextPreset }
+  | { type: "shape"; preset: ShapePreset }
+  | { type: "line"; arrow: boolean }
+  | { type: "asset"; assetId: string; name: string; width: number; height: number; fullBleed?: boolean };
+
+export const DND_MIME = "application/x-barnabas-insert";
+
+export function createFromDescriptor(d: InsertDescriptor, canvas: { width: number; height: number }): DesignElement {
+  switch (d.type) {
+    case "text":
+      return createTextElement(d.preset, canvas);
+    case "shape":
+      return createShapeElement(d.preset, canvas);
+    case "line":
+      return createLineElement(d.arrow, canvas);
+    case "asset":
+      return createImageElement(d.assetId, { width: d.width, height: d.height }, canvas, d.name, { fullBleed: d.fullBleed });
+  }
+}
+
+/** Add to the active page. With `at`, the element is centred on that document-space point. */
+export function insertDescriptor(store: EditorStore, d: InsertDescriptor, at?: { x: number; y: number }): void {
+  const { project } = store.getState();
+  const el = createFromDescriptor(d, { width: project.width, height: project.height });
+  if (at) {
+    el.x = Math.round(at.x - el.width / 2);
+    el.y = Math.round(at.y - el.height / 2);
+  } else {
+    // Cascade so repeated adds don't hide each other at the exact centre.
+    const { activePageId, project: p } = store.getState();
+    const page = p.pages.find((pg) => pg.id === activePageId);
+    const taken = (x: number, y: number) => page?.elements.some((e) => Math.abs(e.x - x) < 1 && Math.abs(e.y - y) < 1);
+    for (let i = 0; i < 12 && taken(el.x, el.y); i++) {
+      el.x += 36;
+      el.y += 36;
+    }
+  }
+  addElements(store, [el]);
+}

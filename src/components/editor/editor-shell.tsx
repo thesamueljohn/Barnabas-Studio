@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { copySelection, deleteSelection, duplicateSelection, nudgeSelection, pasteClipboard, reorderSelection, selectAll } from "@/lib/editor/actions";
 import { LeftPanel } from "./left-panel";
 import { LeftRail, type RailId } from "./left-rail";
 import { PageStrip } from "./page-strip";
@@ -20,13 +21,32 @@ export function EditorShell() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (!(e.ctrlKey || e.metaKey) || isTextEntry(e.target)) return;
+      if (isTextEntry(e.target)) return;
+      const state = store.getState();
+      const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
-      const { undo, redo, fitToScreen } = store.getState();
-      if (key === "z" && !e.shiftKey) undo();
-      else if ((key === "z" && e.shiftKey) || key === "y") redo();
-      else if (key === "0") fitToScreen();
-      else return;
+
+      if (mod) {
+        if (key === "z" && !e.shiftKey) state.undo();
+        else if ((key === "z" && e.shiftKey) || key === "y") state.redo();
+        else if (key === "0") state.fitToScreen();
+        else if (key === "c") copySelection(store);
+        else if (key === "v") pasteClipboard(store);
+        else if (key === "d") duplicateSelection(store);
+        else if (key === "a") selectAll(store);
+        else if (e.key === "]" || e.key === "}") reorderSelection(store, e.shiftKey ? "front" : "forward");
+        else if (e.key === "[" || e.key === "{") reorderSelection(store, e.shiftKey ? "back" : "backward");
+        else return;
+        e.preventDefault();
+        return;
+      }
+
+      if (key === "delete" || key === "backspace") deleteSelection(store);
+      else if (key === "escape") state.select([]);
+      else if (key.startsWith("arrow") && state.selectedIds.length) {
+        const step = e.shiftKey ? 10 : 1;
+        nudgeSelection(store, key === "arrowleft" ? -step : key === "arrowright" ? step : 0, key === "arrowup" ? -step : key === "arrowdown" ? step : 0);
+      } else return;
       e.preventDefault();
     }
     window.addEventListener("keydown", onKeyDown);

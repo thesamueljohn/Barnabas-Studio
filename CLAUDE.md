@@ -11,7 +11,12 @@
 - `src/lib/editor/` – all document changes are **pure commands** (`(project) => project`) run through `store.dispatch`, which records history and schedules autosave. Never mutate the project in place. Use `coalesceKey` for continuous input (colour pickers, sliders). View state (zoom) is not in history.
 - `src/components/editor/` – one component per file; read store state with `useEditor(selector)` using narrow selectors.
 - Element order in `page.elements` is z-order (index 0 = bottom).
-- **Perf rule for Phase 2 canvas**: pointer-move updates go straight to Konva nodes; commit to the store on drag/transform end.
+- **Canvas perf rule**: pointer-move updates go straight to Konva nodes (see `components/canvas/canvas-stage.tsx`); the store is only written on drag/transform *end*. Guides/marquee/readout are imperative (`guides.ts`), never React state. Handlers read live state from the store, not render-time closures.
+- **One renderer**: `PageScene` + `ElementNode` draw the editor, thumbnails and export. Visual config lives in `lib/canvas/nodeConfig.ts` / `imageFit.ts`. Don't fork rendering for exports.
+- **Pure math lives in `lib/canvas/`** (`geometry`, `snapping`, `imageFit`) with unit tests. All distances are document units; convert screen px by dividing by zoom at the call site. Konva rotates about each element's top-left (x, y), and `rotatedBounds` mirrors that.
+- Text elements auto-size vertically: `height` is measured from the Konva text and written back with `dispatch(..., { history: false })`.
+- Assets (images/fonts) are binary rows in the Dexie `assets` store, referenced by id from documents. Never put blobs/data URLs in project documents. New optional schema fields don't need a migration; breaking changes do.
+- Tests can observe canvas-drawn guides via `data-guides` on the Konva container.
 - Editor route is client-only (`next/dynamic` with `ssr:false` inside a Client Component).
 
 ## UI conventions
@@ -19,3 +24,6 @@
 - No fake controls: unbuilt features show a "Phase N" notice.
 - Don't invent TBC branding (logo, exact colours); those come from user uploads in the Brand Kit.
 - Never report tests as passing unless they were actually run.
+
+## Fonts
+Fonts are self-hosted via `next/font/local` (`src/lib/fonts/catalog.ts` for the canvas, `ui.ts` for the app chrome). Do **not** use `next/font/google`: it downloads at build time and breaks offline/blocked-network builds. The font loader needs fully literal arguments (no spreads, helpers or loops). To add a family: copy its latin `.woff2` files and `LICENSE` into `src/lib/fonts/files/<name>/` and add a literal `localFont` block. Never rename an existing catalog `label` (documents store it).

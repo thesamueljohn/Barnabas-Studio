@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useProjects } from "@/hooks/use-projects";
+import { useProjects, useThumbnails } from "@/hooks/use-projects";
 import type { ProjectKind } from "@/lib/document/schema";
 import { NewDesignSection } from "./new-design";
 import { ProjectCard } from "./project-card";
@@ -23,6 +23,7 @@ export function Dashboard() {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<Filter>("all");
   const { state, refresh } = useProjects({ search, kind });
+  const thumbs = useThumbnails(state.status === "ready" ? state.items : []);
   const filtering = search.trim() !== "" || kind !== "all";
 
   return (
@@ -102,7 +103,7 @@ export function Dashboard() {
           {state.status === "ready" && state.items.length > 0 && (
             <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
               {state.items.map((p) => (
-                <ProjectCard key={p.id} project={p} onChanged={refresh} />
+                <ProjectCard key={p.id} project={p} thumbnail={thumbs.get(p.id)} onChanged={refresh} />
               ))}
             </div>
           )}

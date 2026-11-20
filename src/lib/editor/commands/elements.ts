@@ -1,0 +1,136 @@
+import { rotatedBounds, unionBox, type Box } from "@/lib/canvas/geometry";
+import type { DesignElement, Page, Project } from "@/lib/document/schema";
+import type { Command } from "./project";
+
+const mapPage =
+  (pageId: string, fn: (page: Page) => Page): Command =>
+  (project) => {
+    let changed = false;
+    const pages = project.pages.map((p) => {
+      if (p.id !== pageId) return p;
+      const next = fn(p);
+      if (next !== p) changed = true;
+      return next;
+    });
+    return changed ? { ...project, pages } : project;
+  };
+
+export const getPage = (project: Project, pageId: string): Page | undefined =>
+  project.pages.find((p) => p.id === pageId);
+
+export const insertElements = (pageId: string, elements: readonly DesignElement[]): Command =>
+  mapPage(pageId, (page) => (elements.length ? { ...page, elements: [...page.elements, ...elements] } : page));
+
+export const removeElements = (pageId: string, ids: readonly string[]): Command =>
+  mapPage(pageId, (page) => {
+    const set = new Set(ids);
+    const elements = page.elements.filter((e) => !set.has(e.id));
+    return elements.length === page.elements.length ? page : { ...page, elements };
+  });
+
+/** Patch can be a partial or a function of the current element (for relative changes). */
+export type ElementPatch = Partial<DesignElement> | ((el: DesignElement) => Partial<DesignElement>);
+
+export const updateElements = (pageId: string, ids: readonly string[], patch: ElementPatch): Command =>
+  mapPage(pageId, (page) => {
+    const set = new Set(ids);
+    let changed = false;
+    const elements = page.elements.map((el) => {
+      if (!set.has(el.id)) return el;
+      const p = typeof patch === "function" ? patch(el) : patch;
+      const entries = Object.entries(p) as [keyof DesignElement, unknown][];
+      if (entries.every(([k, v]) => Object.is(el[k], v))) return el; // keep identity → no re-render
+      changed = true;
+      return { ...el, ...p } as DesignElement;
+    });
+    return changed ? { ...page, elements } : page;
+  });
+
+/** Apply a different patch per element id in one history step (used after multi-element transforms). */
+export const updateElementsEach = (pageId: string, patches: ReadonlyMap<string, Partial<DesignElement>>): Command =>
+  mapPage(pageId, (page) => {
+    let changed = false;
+    const elements = page.elements.map((el) => {
+      const p = patches.get(el.id);
+      if (!p) return el;
+      changed = true;
+      return { ...el, ...p } as DesignElement;
+    });
+    return changed ? { ...page, elements } : page;
+  });
+
+export type LayerMove = "forward" | "backward" | "front" | "back";
+
+/** Reorder the selected elements within the z-order (array index 0 = bottom). Relative order is preserved. */
+export const moveLayers = (pageId: string, ids: readonly string[], move: LayerMove): Command =>
+  mapPage(pageId, (page) => {
+    const set = new Set(ids);
+    const els = [...page.elements];
+    if (move === "front" || move === "back") {
+      const picked = els.filter((e) => set.has(e.id));
+      const rest = els.filter((e) => !set.has(e.id));
+      const next = move === "front" ? [...rest, ...picked] : [...picked, ...rest];
+      return next.every((e, i) => e === page.elements[i]) ? page : { ...page, elements: next };
+    }
+    if (move === "forward") {
+      for (let i = els.length - 2; i >= 0; i--) {
+        if (set.has(els[i]!.id) && !set.has(els[i + 1]!.id)) [els[i], els[i + 1]] = [els[i + 1]!, els[i]!];
+      }
+    } else {
+      for (let i = 1; i < els.length; i++) {
+        if (set.has(els[i]!.id) && !set.has(els[i - 1]!.id)) [els[i], els[i - 1]] = [els[i - 1]!, els[i]!];
+      }
+    }
+    return els.every((e, i) => e === page.elements[i]) ? page : { ...page, elements: els };
+  });
+
+/** Move one element to a specific index (used by drag-to-reorder in the layers list). */
+export const moveLayerToIndex = (pageId: string, id: string, index: number): Command =>
+  mapPage(pageId, (page) => {
+    const from = page.elements.findIndex((e) => e.id === id);
+    if (from < 0) return page;
+    const to = Math.max(0, Math.min(page.elements.length - 1, index));
+    if (from === to) return page;
+    const els = [...page.elements];
+    const [item] = els.splice(from, 1);
+    els.splice(to, 0, item!);
+    return { ...page, elements: els };
+  });
+
+export type AlignMode = "left" | "center" | "right" | "top" | "middle" | "bottom";
+
+/** Align elements to the page, or to their shared bounding box. Uses rotated bounds. */
+export const alignElements =
+  (
+    pageId: string,
+    ids: readonly string[],
+    mode: AlignMode,
+    canvas: { width: number; height: number },
+    relativeTo: "page" | "selection" = "page",
+  ): Command =>
+  (project) => {
+    const page = getPage(project, pageId);
+    if (!page) return project;
+    const targets = page.elements.filter((e) => ids.includes(e.id));
+    if (targets.length === 0) return project;
+    const frame: Box =
+      relativeTo === "selection" && targets.length > 1
+        ? unionBox(targets.map(rotatedBounds))!
+        : { x: 0, y: 0, width: canvas.width, height: canvas.height };
+
+    const patches = new Map<string, Partial<DesignElement>>();
+    for (const el of targets) {
+      const b = rotatedBounds(el);
+      let dx = 0;
+      let dy = 0;
+      if (mode === "left") dx = frame.x - b.x;
+      if (mode === "center") dx = frame.x + frame.width / 2 - (b.x + b.width / 2);
+      if (mode === "right") dx = frame.x + frame.width - (b.x + b.width);
+      if (mode === "top") dy = frame.y - b.y;
+      if (mode === "middle") dy = frame.y + frame.height / 2 - (b.y + b.height / 2);
+      if (mode === "bottom") dy = frame.y + frame.height - (b.y + b.height);
+      if (dx || dy) patches.set(el.id, { x: el.x + dx, y: el.y + dy });
+    }
+    return patches.size ? updateElementsEach(pageId, patches)(project) : project;
+  };
+

@@ -60,3 +60,33 @@ describe("DexieProjectRepository", () => {
     await expect(repo.get(p.id)).rejects.toBeInstanceOf(DocumentError);
   });
 });
+
+import { DexieAssetRepository, DexieThumbnailRepository } from "@/lib/persistence/dexie/assetRepo";
+
+describe("asset and thumbnail repositories", () => {
+  it("stores, lists, reads back and removes binary assets", async () => {
+    const assets = new DexieAssetRepository(db);
+    const meta = await assets.add({ kind: "image", name: "logo", mime: "image/png", size: 3, width: 10, height: 20 }, new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" }));
+    await assets.add({ kind: "font", name: "My Font", mime: "font/ttf", size: 1 }, new Blob([new Uint8Array([0])]));
+    expect((await assets.list("image")).map((a) => a.name)).toEqual(["logo"]);
+    expect((await assets.list("font")).map((a) => a.name)).toEqual(["My Font"]);
+    const rec = await assets.get(meta.id);
+    expect(rec).toMatchObject({ name: "logo", width: 10, height: 20 });
+    expect(rec!.blob.size).toBe(3);
+    await assets.remove(meta.id);
+    expect(await assets.get(meta.id)).toBeNull();
+  });
+
+  it("stores thumbnails, copies them on duplicate and removes them on delete", async () => {
+    const thumbs = new DexieThumbnailRepository(db);
+    const p = await repo.create(createProject({ name: "T", width: 100, height: 100 }));
+    await thumbs.put(p.id, "data:image/jpeg;base64,AAAA");
+    const copy = await repo.duplicate(p.id);
+    const got = await thumbs.getMany([p.id, copy.id, "missing"]);
+    expect(got.get(p.id)).toBe("data:image/jpeg;base64,AAAA");
+    expect(got.get(copy.id)).toBe("data:image/jpeg;base64,AAAA");
+    expect(got.has("missing")).toBe(false);
+    await repo.remove(p.id);
+    expect((await thumbs.getMany([p.id])).size).toBe(0);
+  });
+});

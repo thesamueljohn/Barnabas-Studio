@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import type { Project } from "@/lib/document/schema";
+import type { DesignElement, Project } from "@/lib/document/schema";
 import type { ProjectRepository } from "@/lib/persistence/repository";
 import type { Command } from "./commands/project";
 import { emptyHistory, pushHistory, redoHistory, undoHistory, type History } from "./history";
@@ -10,7 +10,17 @@ export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 4;
 export const COALESCE_WINDOW_MS = 600;
 
+export interface SnapPrefs {
+  enabled: boolean;
+  /** Snap distance in SCREEN pixels; converted to canvas units by dividing by zoom. */
+  thresholdPx: number;
+  /** Safe margin in canvas units (0 = off). */
+  margin: number;
+}
+
 export interface DispatchOptions {
+  /** Set false for derived/measurement updates that shouldn't create an undo step. */
+  history?: boolean;
   /**
    * Consecutive dispatches with the same key inside COALESCE_WINDOW_MS share one
    * undo step (e.g. dragging a colour picker or slider).
@@ -24,7 +34,15 @@ export interface EditorState {
   activePageId: string;
   saveStatus: SaveStatus;
   saveError: string | null;
-  /** UI-only view state; never persisted and never part of undo history. */
+  /** UI-only state below; never persisted and never part of undo history. */
+  selectedIds: string[];
+  editingTextId: string | null;
+  snap: SnapPrefs;
+  clipboard: DesignElement[];
+  select: (ids: string[]) => void;
+  setEditingText: (id: string | null) => void;
+  setSnap: (patch: Partial<SnapPrefs>) => void;
+  setClipboard: (elements: DesignElement[]) => void;
   zoomMode: "fit" | "custom";
   zoom: number;
   fitZoom: number;
@@ -85,6 +103,14 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
       activePageId: initial.pages[0]!.id,
       saveStatus: "saved",
       saveError: null,
+      selectedIds: [],
+      editingTextId: null,
+      snap: { enabled: true, thresholdPx: 6, margin: 0 },
+      clipboard: [],
+      select: (ids) => set({ selectedIds: ids, editingTextId: null }),
+      setEditingText: (id) => set({ editingTextId: id, selectedIds: id ? [id] : get().selectedIds }),
+      setSnap: (patch) => set({ snap: { ...get().snap, ...patch } }),
+      setClipboard: (clipboard) => set({ clipboard }),
       zoomMode: "fit",
       zoom: 1,
       fitZoom: 1,
@@ -97,7 +123,12 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
         const coalesce = key !== undefined && key === lastKey && now - lastAt < COALESCE_WINDOW_MS;
         lastKey = key;
         lastAt = now;
-        set({ project: next, history: coalesce ? history : pushHistory(history, project) });
+        const skip = options?.history === false;
+        set({
+          project: next,
+          history: skip || coalesce ? history : pushHistory(history, project),
+          selectedIds: pruneSelection(get().selectedIds, next),
+        });
         schedule();
       },
       setFitZoom: (fitZoom) => set({ fitZoom }),
@@ -108,7 +139,7 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
         const result = undoHistory(history, project);
         if (!result) return;
         lastKey = undefined;
-        set({ project: result.present, history: result.history });
+        set({ project: result.present, history: result.history, selectedIds: pruneSelection(get().selectedIds, result.present), editingTextId: null });
         schedule();
       },
       redo: () => {
@@ -116,10 +147,10 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
         const result = redoHistory(history, project);
         if (!result) return;
         lastKey = undefined;
-        set({ project: result.present, history: result.history });
+        set({ project: result.present, history: result.history, selectedIds: pruneSelection(get().selectedIds, result.present), editingTextId: null });
         schedule();
       },
-      setActivePage: (activePageId) => set({ activePageId }),
+      setActivePage: (activePageId) => set({ activePageId, selectedIds: [], editingTextId: null }),
       flush: async () => {
         if (timer) {
           clearTimeout(timer);
@@ -133,6 +164,14 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
   });
 
   return store;
+}
+
+/** Drop selected ids that no longer exist (after delete/undo). Keeps array identity when unchanged. */
+function pruneSelection(ids: string[], project: Project): string[] {
+  if (ids.length === 0) return ids;
+  const alive = new Set(project.pages.flatMap((p) => p.elements.map((e) => e.id)));
+  const next = ids.filter((id) => alive.has(id));
+  return next.length === ids.length ? ids : next;
 }
 
 export type EditorStore = ReturnType<typeof createEditorStore>;

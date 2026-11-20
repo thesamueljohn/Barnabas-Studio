@@ -27,7 +27,7 @@ import { getProjectRepository, type ProjectListItem } from "@/lib/persistence";
 const KIND_ICON = { design: ImageIcon, template: LayoutTemplate, carousel: GalleryHorizontal } as const;
 const KIND_LABEL = { design: "Design", template: "Template", carousel: "Carousel" } as const;
 
-export function ProjectCard({ project, onChanged }: { project: ProjectListItem; onChanged: () => void }) {
+export function ProjectCard({ project, thumbnail, onChanged }: { project: ProjectListItem; thumbnail?: string; onChanged: () => void }) {
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -69,7 +69,12 @@ export function ProjectCard({ project, onChanged }: { project: ProjectListItem; 
               maxWidth: "80%",
             }}
           >
-            <Icon className="size-5 text-muted-foreground/40" aria-hidden />
+            {thumbnail ? (
+              // eslint-disable-next-line @next/next/no-img-element -- data: URL preview generated locally
+              <img src={thumbnail} alt="" className="size-full object-cover" draggable={false} />
+            ) : (
+              <Icon className="size-5 text-muted-foreground/40" aria-hidden />
+            )}
           </div>
         </div>
       </Link>

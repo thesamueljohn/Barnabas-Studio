@@ -13,8 +13,17 @@ Stack: Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind 4 ·
 
 Not done in Phase 1 (by design): element editing, snapping, uploads, thumbnails, export.
 
-## Phase 2 — Real canvas editor (next)
-Konva stage, text/shape/line/image elements, selection + transform, multi-select, smart snapping + guides (pure-math `lib/canvas/snapping.ts`, rotation-aware bounds), layers panel, text editing, uploads (Dexie `assets` table, SVG sanitising), custom fonts, copy/paste/duplicate/lock/hide/group, keyboard shortcuts, real thumbnails, PNG/JPEG export of a page.
+## Phase 2 — Real canvas editor ✅ (with gaps listed below)
+- [x] Pure math with tests: rotated bounds, snapping (centre, edges, margins, element edges/centres, equal spacing, edge-resize), image framing
+- [x] Element schema (text, shape, line, image), factories, commands (insert/update/remove/reorder/align), selection, clipboard
+- [x] Konva stage: select, marquee, multi-drag, transform, rotate, live text reflow, guides + readout, in-place text editing
+- [x] Dexie v2: assets (images, fonts) and thumbnails; content sniffing, SVG sanitiser, downscaling, custom fonts
+- [x] Panels: Elements, Text (+fonts), Uploads, Backgrounds; properties for text/shape/line/image; Layers tab; snap settings
+- [x] Export: PNG/JPEG, scale, transparency, page/all pages → ZIP; dashboard thumbnails
+- [x] Shortcuts: undo/redo, copy/paste/duplicate/delete, select all, nudge, layer order, escape, fit
+- [x] Tests: unit (geometry, snapping, commands, assets, sanitiser, export helpers) and e2e (drag, resize, centre/edge snapping + guides, layers, undo, reload, text editing, uploads, SVG sanitising, background image, export pixels/size, ZIP, thumbnails)
+
+Not done (carry forward): group/ungroup; per-span text styling and text highlight; "Resize design" and "Preview" in the top bar; free-form crop rectangle; snapping while resizing rotated elements; space-drag panning; asset garbage collection.
 
 ## Phase 3 — Templates and carousels
 Template gallery + original starter templates (3 TBC-inspired, rebuilt from editable layers — reference images needed then), save-as-template, multi-page controls (add/duplicate/delete/reorder), Brand Kit.

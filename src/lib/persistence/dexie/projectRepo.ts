@@ -98,12 +98,21 @@ export class DexieProjectRepository implements ProjectRepository {
       if (!row) throw new StorageError("Project no longer exists.");
       const source = migrateAndValidate(row.doc);
       const copy = cloneProject(source, `${source.name} (copy)`);
-      await this.db.projects.add(toRow(copy));
+      await this.db.transaction("rw", this.db.projects, this.db.thumbnails, async () => {
+        await this.db.projects.add(toRow(copy));
+        const thumb = await this.db.thumbnails.get(id);
+        if (thumb) await this.db.thumbnails.put({ ...thumb, id: copy.id });
+      });
       return copy;
     });
   }
 
   remove(id: string) {
-    return guard("delete the project", () => this.db.projects.delete(id));
+    return guard("delete the project", () =>
+      this.db.transaction("rw", this.db.projects, this.db.thumbnails, async () => {
+        await this.db.projects.delete(id);
+        await this.db.thumbnails.delete(id);
+      }),
+    );
   }
 }

@@ -37,3 +37,35 @@ export class StorageError extends Error {
     this.name = "StorageError";
   }
 }
+
+export type AssetKind = "image" | "font";
+
+export interface AssetMeta {
+  id: string;
+  kind: AssetKind;
+  /** Display name (file name for images, family name for fonts). */
+  name: string;
+  mime: string;
+  size: number;
+  createdAt: number;
+  /** Images only: natural pixel size (SVG: viewBox/width/height, or 512 fallback). */
+  width?: number;
+  height?: number;
+}
+
+export interface AssetRecord extends AssetMeta {
+  blob: Blob;
+}
+
+/** Binary assets live in their own store so project documents stay small. */
+export interface AssetRepository {
+  add(meta: Omit<AssetMeta, "id" | "createdAt">, blob: Blob): Promise<AssetMeta>;
+  get(id: string): Promise<AssetRecord | null>;
+  list(kind: AssetKind): Promise<AssetMeta[]>;
+  remove(id: string): Promise<void>;
+}
+
+export interface ThumbnailRepository {
+  put(projectId: string, dataUrl: string): Promise<void>;
+  getMany(projectIds: readonly string[]): Promise<Map<string, string>>;
+}
