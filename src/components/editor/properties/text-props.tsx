@@ -2,13 +2,11 @@
 
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Italic, Underline } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { useAssets } from "@/lib/assets/store";
 import type { TextElement } from "@/lib/document/schema";
 import { patchSelection } from "@/lib/editor/actions";
-import { FONT_CATALOG } from "@/lib/fonts/catalog";
-import { SYSTEM_FONTS } from "@/lib/fonts/registry";
 import { useEditorStore } from "../editor-context";
 import { IconAction } from "../icon-action";
+import { FontSelect } from "./font-select";
 import { ColorField, NativeSelect, NumberField, Section, Segmented, SliderField } from "./fields";
 
 const WEIGHTS = [
@@ -24,32 +22,13 @@ const DEFAULT_SHADOW = { color: "#000000", blur: 12, offsetX: 0, offsetY: 4, opa
 
 export function TextSection({ element }: { element: TextElement }) {
   const store = useEditorStore();
-  const customFonts = useAssets((s) => s.fonts);
   const patch = (p: Partial<TextElement>, key?: string) => patchSelection(store, p, key && `${key}:${element.id}`);
   const shadow = element.shadow;
-  const fontKnown = FONT_CATALOG.some((f) => f.label === element.fontFamily) || (SYSTEM_FONTS as readonly string[]).includes(element.fontFamily) || customFonts.some((f) => f.name === element.fontFamily);
 
   return (
     <>
       <Section title="Text">
-        <NativeSelect label="Font" value={element.fontFamily} onChange={(fontFamily) => patch({ fontFamily })}>
-          {!fontKnown && <option value={element.fontFamily}>{element.fontFamily} (unavailable)</option>}
-          {(["sans", "serif", "display", "script"] as const).map((cat) => (
-            <optgroup key={cat} label={cat[0]!.toUpperCase() + cat.slice(1)}>
-              {FONT_CATALOG.filter((f) => f.category === cat).map((f) => (
-                <option key={f.label} value={f.label}>{f.label}</option>
-              ))}
-            </optgroup>
-          ))}
-          <optgroup label="System">
-            {SYSTEM_FONTS.map((f) => <option key={f} value={f}>{f}</option>)}
-          </optgroup>
-          {customFonts.length > 0 && (
-            <optgroup label="Your fonts">
-              {customFonts.map((f) => <option key={f.id} value={f.name}>{f.name}</option>)}
-            </optgroup>
-          )}
-        </NativeSelect>
+        <FontSelect value={element.fontFamily} onChange={(fontFamily) => patch({ fontFamily })} />
         <div className="grid grid-cols-2 gap-2">
           <NumberField label="Font size" value={element.fontSize} min={4} max={1000} suffix="px" onCommit={(fontSize) => patch({ fontSize }, "fs")} />
           <label className="grid gap-1 text-xs text-muted-foreground">

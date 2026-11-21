@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { useBrandKit } from "@/lib/brand/store";
 import { cn } from "@/lib/utils";
 
 export function Section({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
@@ -112,9 +113,11 @@ export function SliderField({
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
+const NO_COLORS: readonly { id: string; name: string; hex: string }[] = [];
 
 export function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (hex: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const brandColors = useBrandKit((s) => s.kit?.colors) ?? NO_COLORS;
   const text = draft ?? value;
 
   function commit() {
@@ -147,6 +150,24 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
           className="h-8 font-mono uppercase"
         />
       </div>
+      {brandColors.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${label}: brand colours`}>
+          {brandColors.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              title={`${c.name} ${c.hex}`}
+              aria-label={`Use brand colour ${c.name} for ${label}`}
+              onClick={() => onChange(c.hex)}
+              style={{ backgroundColor: c.hex }}
+              className={cn(
+                "size-5 rounded-full border border-black/15 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                value.toLowerCase() === c.hex.toLowerCase() && "ring-2 ring-primary ring-offset-1",
+              )}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

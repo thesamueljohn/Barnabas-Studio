@@ -1,12 +1,14 @@
 import { DexieAssetRepository, DexieThumbnailRepository } from "./dexie/assetRepo";
+import { DexieBrandKitRepository } from "./dexie/brandKitRepo";
 import { StudioDB } from "./dexie/db";
 import { DexieProjectRepository } from "./dexie/projectRepo";
-import type { AssetRepository, ProjectRepository, ThumbnailRepository } from "./repository";
+import type { AssetRepository, BrandKitRepository, ProjectRepository, ThumbnailRepository } from "./repository";
 
 interface Repos {
   projects: ProjectRepository;
   assets: AssetRepository;
   thumbnails: ThumbnailRepository;
+  brandKits: BrandKitRepository;
 }
 
 let repos: Repos | null = null;
@@ -19,6 +21,7 @@ function get(): Repos {
       projects: new DexieProjectRepository(db),
       assets: new DexieAssetRepository(db),
       thumbnails: new DexieThumbnailRepository(db),
+      brandKits: new DexieBrandKitRepository(db),
     };
   }
   return repos;
@@ -27,6 +30,7 @@ function get(): Repos {
 export const getProjectRepository = (): ProjectRepository => get().projects;
 export const getAssetRepository = (): AssetRepository => get().assets;
 export const getThumbnailRepository = (): ThumbnailRepository => get().thumbnails;
+export const getBrandKitRepository = (): BrandKitRepository => get().brandKits;
 
 export type { ProjectRepository, ProjectListItem, ProjectQuery, AssetRepository, AssetMeta, AssetRecord, AssetKind } from "./repository";
 export { StorageError } from "./repository";

@@ -15,9 +15,36 @@ export type InsertDescriptor =
   | { type: "text"; preset: TextPreset }
   | { type: "shape"; preset: ShapePreset }
   | { type: "line"; arrow: boolean }
+  | { type: "textStyle"; style: TextStyleSpec }
   | { type: "asset"; assetId: string; name: string; width: number; height: number; fullBleed?: boolean };
 
 export const DND_MIME = "application/x-barnabas-insert";
+
+/** A saved text style (e.g. from the Brand Kit). `fontSize` is for a 1080 px design. */
+export interface TextStyleSpec {
+  name: string;
+  fontFamily: string;
+  fontWeight: number;
+  fontSize: number;
+  italic: boolean;
+  color: string;
+  lineHeight: number;
+  letterSpacing: number;
+}
+
+/** The text properties a style controls, scaled to the canvas the way built-in presets are. */
+export function textStylePatch(style: TextStyleSpec, canvas: { width: number; height: number }) {
+  const scale = Math.min(canvas.width, canvas.height) / 1080;
+  return {
+    fontFamily: style.fontFamily,
+    fontWeight: style.fontWeight,
+    fontSize: Math.max(4, Math.round(style.fontSize * scale)),
+    italic: style.italic,
+    color: style.color,
+    lineHeight: style.lineHeight,
+    letterSpacing: style.letterSpacing,
+  };
+}
 
 export function createFromDescriptor(d: InsertDescriptor, canvas: { width: number; height: number }): DesignElement {
   switch (d.type) {
@@ -27,6 +54,11 @@ export function createFromDescriptor(d: InsertDescriptor, canvas: { width: numbe
       return createShapeElement(d.preset, canvas);
     case "line":
       return createLineElement(d.arrow, canvas);
+    case "textStyle": {
+      const base = createTextElement("body", canvas);
+      const patch = textStylePatch(d.style, canvas);
+      return { ...base, ...patch, name: d.style.name, text: d.style.name, height: Math.round(patch.fontSize * patch.lineHeight) };
+    }
     case "asset":
       return createImageElement(d.assetId, { width: d.width, height: d.height }, canvas, d.name, { fullBleed: d.fullBleed });
   }

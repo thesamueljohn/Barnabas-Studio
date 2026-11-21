@@ -16,6 +16,9 @@
 - **Pure math lives in `lib/canvas/`** (`geometry`, `snapping`, `imageFit`) with unit tests. All distances are document units; convert screen px by dividing by zoom at the call site. Konva rotates about each element's top-left (x, y), and `rotatedBounds` mirrors that.
 - Text elements auto-size vertically: `height` is measured from the Konva text and written back with `dispatch(..., { history: false })`.
 - Assets (images/fonts) are binary rows in the Dexie `assets` store, referenced by id from documents. Never put blobs/data URLs in project documents. New optional schema fields don't need a migration; breaking changes do.
+- **Pages** are changed with the pure commands in `lib/editor/commands/pages.ts` (insert/duplicate/delete/move). `activePageId` is reconciled by the store after every dispatch/undo/redo, so never leave it dangling. Commands never mutate pages, so page object identity means "unchanged" (page thumbnails rely on it).
+- **Templates** (`lib/templates/`): starters are code (`starters.ts` via `builder.ts`), not data files; each `build()` returns fresh ids. User templates are ordinary projects with `kind: "template"`. Always copy through `designFromTemplate` / `pagesFromTemplate` so a template is never edited in place. Starters use only bundled font labels and no images.
+- **Brand Kit** (`lib/brand/`): one validated document in the Dexie `brandKits` table, behind `BrandKitRepository`; read/write via the `useBrandKit` store and pure `commands.ts`. It starts empty on purpose: never seed it with invented TBC colours/logos. Logos are upload-library asset ids.
 - Tests can observe canvas-drawn guides via `data-guides` on the Konva container.
 - Editor route is client-only (`next/dynamic` with `ssr:false` inside a Client Component).
 

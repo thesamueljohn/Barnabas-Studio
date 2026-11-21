@@ -1,3 +1,4 @@
+import type { BrandKit } from "@/lib/brand/schema";
 import type { Project, ProjectKind } from "@/lib/document/schema";
 
 export interface ProjectListItem {
@@ -63,6 +64,13 @@ export interface AssetRepository {
   get(id: string): Promise<AssetRecord | null>;
   list(kind: AssetKind): Promise<AssetMeta[]>;
   remove(id: string): Promise<void>;
+}
+
+/** One Brand Kit per browser profile for now; the interface leaves room for several later. */
+export interface BrandKitRepository {
+  /** Null when nothing has been saved yet. Throws if the stored kit is unreadable. */
+  get(): Promise<BrandKit | null>;
+  save(kit: BrandKit): Promise<void>;
 }
 
 export interface ThumbnailRepository {

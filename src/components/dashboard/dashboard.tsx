@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Boxes, FolderOpen, Palette, Search, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Boxes, FolderOpen, LayoutTemplate, Palette, Search, TriangleAlert } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,11 +29,19 @@ export function Dashboard() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 pb-20">
-      <header className="flex items-baseline justify-between py-8">
+      <header className="flex flex-wrap items-center justify-between gap-3 py-8">
         <div>
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Barnabas Studio</h1>
           <p className="text-sm text-muted-foreground">Design once. Create endlessly.</p>
         </div>
+        <nav aria-label="Library" className="flex gap-2">
+          <Link href="/templates" className={buttonVariants({ variant: "outline" })}>
+            <LayoutTemplate /> Templates
+          </Link>
+          <Link href="/brand" className={buttonVariants({ variant: "outline" })}>
+            <Palette /> Brand Kit
+          </Link>
+        </nav>
       </header>
 
       <NewDesignSection />
@@ -110,12 +119,7 @@ export function Dashboard() {
         </div>
       </section>
 
-      <section className="mt-14 grid gap-5 md:grid-cols-2" aria-label="Upcoming features">
-        <EmptyState
-          icon={<Palette className="size-5" />}
-          title="Brand Kits"
-          body="Colors, fonts and logos for The Barnabas Commission. Arrives with Phase 3."
-        />
+      <section className="mt-14" aria-label="Upcoming features">
         <EmptyState
           icon={<Boxes className="size-5" />}
           title="Recent bulk jobs"

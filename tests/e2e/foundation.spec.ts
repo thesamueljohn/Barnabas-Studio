@@ -77,7 +77,7 @@ test("custom size and carousel creation", async ({ page }) => {
   await page.getByRole("button", { name: "Create design" }).click();
   await page.waitForURL(/\/design\/.+/);
   await expect(page.getByTestId("canvas-size")).toHaveText("800 × 600 px");
-  await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("button")).toHaveCount(5);
+  await expect(page.getByTestId("page-thumb")).toHaveCount(5);
 });
 
 test("unknown design id shows a not-found state", async ({ page }) => {

@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DocumentError } from "@/lib/document/migrations";
 import { createEditorStore, type EditorStore } from "@/lib/editor/store";
 import { useAssets } from "@/lib/assets/store";
+import { useBrandKit } from "@/lib/brand/store";
 import { getProjectRepository, getThumbnailRepository } from "@/lib/persistence";
 import { startThumbnailSync } from "@/lib/export/thumbnails";
 import { EditorSkeleton } from "./editor-entry";
@@ -36,6 +37,8 @@ function LoadedEditor({ id }: { id: string }) {
     const flush = () => void store?.getState().flush();
     const onVisibility = () => document.visibilityState === "hidden" && flush();
 
+    // The Brand Kit only adds swatches and styles; a failure there must not block editing.
+    void useBrandKit.getState().load();
     // Load the upload library first so custom fonts are registered before text is measured.
     Promise.all([repo.get(id), useAssets.getState().load()])
       .then(([project]) => {

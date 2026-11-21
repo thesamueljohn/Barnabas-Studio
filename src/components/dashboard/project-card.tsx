@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Copy, GalleryHorizontal, LayoutTemplate, MoreHorizontal, Image as ImageIcon, Pencil, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Copy, FilePlus, GalleryHorizontal, LayoutTemplate, MoreHorizontal, Image as ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -22,7 +23,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { timeAgo } from "@/lib/format";
-import { getProjectRepository, type ProjectListItem } from "@/lib/persistence";
+import { getProjectRepository, getThumbnailRepository, type ProjectListItem } from "@/lib/persistence";
+import { designFromTemplate } from "@/lib/templates/use";
 
 const KIND_ICON = { design: ImageIcon, template: LayoutTemplate, carousel: GalleryHorizontal } as const;
 const KIND_LABEL = { design: "Design", template: "Template", carousel: "Carousel" } as const;
@@ -32,6 +34,7 @@ export function ProjectCard({ project, thumbnail, onChanged }: { project: Projec
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
   const Icon = KIND_ICON[project.kind];
   const repo = getProjectRepository();
 
@@ -42,6 +45,20 @@ export function ProjectCard({ project, thumbnail, onChanged }: { project: Projec
       onChanged();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Something went wrong.");
+    }
+  }
+
+  /** Start a new design from this template; the template itself is left untouched. */
+  async function createFromTemplate() {
+    try {
+      const template = await repo.get(project.id);
+      if (!template) throw new Error("This template no longer exists.");
+      const design = await repo.create(designFromTemplate(template));
+      const thumb = (await getThumbnailRepository().getMany([project.id])).get(project.id);
+      if (thumb) await getThumbnailRepository().put(design.id, thumb);
+      router.push(`/design/${design.id}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not create the design.");
     }
   }
 
@@ -116,6 +133,11 @@ export function ProjectCard({ project, thumbnail, onChanged }: { project: Projec
             <DropdownMenuItem onClick={() => setRenaming(true)}>
               <Pencil /> Rename
             </DropdownMenuItem>
+            {project.kind === "template" && (
+              <DropdownMenuItem onClick={() => void createFromTemplate()}>
+                <FilePlus /> Use as new design
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={() => void run(() => repo.duplicate(project.id), "Duplicated")}>
               <Copy /> Duplicate
             </DropdownMenuItem>

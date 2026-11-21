@@ -31,10 +31,17 @@ export interface ThumbnailRow {
   updatedAt: number;
 }
 
+export interface BrandKitRow {
+  id: string;
+  /** Validated through parseBrandKit on read. */
+  doc: unknown;
+}
+
 export class StudioDB extends Dexie {
   projects!: EntityTable<ProjectRow, "id">;
   assets!: EntityTable<AssetRow, "id">;
   thumbnails!: EntityTable<ThumbnailRow, "id">;
+  brandKits!: EntityTable<BrandKitRow, "id">;
 
   constructor(name = "barnabas-studio") {
     super(name);
@@ -47,6 +54,13 @@ export class StudioDB extends Dexie {
       projects: "id, kind, updatedAt, name",
       assets: "id, kind, createdAt",
       thumbnails: "id",
+    });
+    // v3 (Phase 3): the Brand Kit.
+    this.version(3).stores({
+      projects: "id, kind, updatedAt, name",
+      assets: "id, kind, createdAt",
+      thumbnails: "id",
+      brandKits: "id",
     });
   }
 }

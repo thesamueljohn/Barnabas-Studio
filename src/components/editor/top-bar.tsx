@@ -11,6 +11,7 @@ import { renameProject } from "@/lib/editor/commands/project";
 import { useEditor, useEditorStore } from "./editor-context";
 import { ExportDialog } from "./export-dialog";
 import { IconAction } from "./icon-action";
+import { SaveTemplateDialog } from "./save-template-dialog";
 
 const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 
@@ -201,6 +202,7 @@ export function TopBar() {
       </span>
       <SnapControls />
       <ZoomControls />
+      <SaveTemplateDialog />
       <ExportDialog />
     </header>
   );

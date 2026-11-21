@@ -1,6 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import type { DesignElement, Project } from "@/lib/document/schema";
 import type { ProjectRepository } from "@/lib/persistence/repository";
+import { reconcileActivePage } from "./commands/pages";
 import type { Command } from "./commands/project";
 import { emptyHistory, pushHistory, redoHistory, undoHistory, type History } from "./history";
 
@@ -128,6 +129,7 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
           project: next,
           history: skip || coalesce ? history : pushHistory(history, project),
           selectedIds: pruneSelection(get().selectedIds, next),
+          activePageId: reconcileActivePage(get().activePageId, project, next),
         });
         schedule();
       },
@@ -139,7 +141,13 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
         const result = undoHistory(history, project);
         if (!result) return;
         lastKey = undefined;
-        set({ project: result.present, history: result.history, selectedIds: pruneSelection(get().selectedIds, result.present), editingTextId: null });
+        set({
+          project: result.present,
+          history: result.history,
+          selectedIds: pruneSelection(get().selectedIds, result.present),
+          editingTextId: null,
+          activePageId: reconcileActivePage(get().activePageId, project, result.present),
+        });
         schedule();
       },
       redo: () => {
@@ -147,7 +155,13 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
         const result = redoHistory(history, project);
         if (!result) return;
         lastKey = undefined;
-        set({ project: result.present, history: result.history, selectedIds: pruneSelection(get().selectedIds, result.present), editingTextId: null });
+        set({
+          project: result.present,
+          history: result.history,
+          selectedIds: pruneSelection(get().selectedIds, result.present),
+          editingTextId: null,
+          activePageId: reconcileActivePage(get().activePageId, project, result.present),
+        });
         schedule();
       },
       setActivePage: (activePageId) => set({ activePageId, selectedIds: [], editingTextId: null }),

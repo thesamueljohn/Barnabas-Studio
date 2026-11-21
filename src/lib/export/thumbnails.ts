@@ -1,9 +1,16 @@
+import type { Project } from "@/lib/document/schema";
 import type { EditorStore } from "@/lib/editor/store";
 import type { ThumbnailRepository } from "@/lib/persistence/repository";
 import { blobToDataUrl, renderPageToBlob } from "./renderPage";
 
 export const THUMBNAIL_WIDTH = 480;
 const DEBOUNCE_MS = 1500;
+
+/** Page 1 as a small JPEG data URL. */
+export async function renderProjectThumbnail(project: Project): Promise<string> {
+  const scale = Math.min(1, THUMBNAIL_WIDTH / project.width);
+  return blobToDataUrl(await renderPageToBlob(project, 0, { format: "jpeg", scale, quality: 0.8 }));
+}
 
 /**
  * Keep the dashboard preview fresh: after each successful autosave (debounced) render page 1 small
@@ -20,9 +27,7 @@ export function startThumbnailSync(store: EditorStore, repo: ThumbnailRepository
     running = true;
     lastRendered = project;
     try {
-      const scale = Math.min(1, THUMBNAIL_WIDTH / project.width);
-      const blob = await renderPageToBlob(project, 0, { format: "jpeg", scale, quality: 0.8 });
-      await repo.put(project.id, await blobToDataUrl(blob));
+      await repo.put(project.id, await renderProjectThumbnail(project));
     } catch {
       lastRendered = null;
     } finally {

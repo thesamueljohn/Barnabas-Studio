@@ -25,8 +25,19 @@ Not done in Phase 1 (by design): element editing, snapping, uploads, thumbnails,
 
 Not done (carry forward): group/ungroup; per-span text styling and text highlight; "Resize design" and "Preview" in the top bar; free-form crop rectangle; snapping while resizing rotated elements; space-drag panning; asset garbage collection.
 
-## Phase 3 — Templates and carousels
-Template gallery + original starter templates (3 TBC-inspired, rebuilt from editable layers — reference images needed then), save-as-template, multi-page controls (add/duplicate/delete/reorder), Brand Kit.
+## Phase 3 — Templates and carousels ✅ (with gaps listed below)
+- [x] Page commands (add, duplicate, delete, reorder) as pure, undoable commands; active page follows deletes/undo; page strip with live thumbnails, buttons and drag-to-reorder
+- [x] 9 original starter templates from editable layers (3 quote layouts named in the brief, Bible verse, announcement, event invitation, social quote, key takeaways, 5-page teaching carousel)
+- [x] Template gallery `/templates`: category filter, search, multi-page preview, "Use" makes an independent copy
+- [x] Save as template (kind `template`, thumbnail copied), "Use as new design", and an editor Templates panel that adds same-size templates as pages
+- [x] Brand Kit `/brand` (Dexie v3 `brandKits`, Zod-validated): colours, heading/body fonts, logos (from the upload library), text styles; editor Brand panel (apply colour/style, add text, place logo); brand swatches beside every colour field
+- [x] Tests: unit (page commands, templates validity/independence, brand commands, repository, applying brand settings) and e2e (page management + persistence, gallery, use/save/use-as-new, panel add + undo, brand colours/text styles/logos/corrupted kit)
+
+Not done (carry forward / by design):
+- The three TBC-inspired layouts are generic compositions: **reference graphics were not available**, so they are not matched to TBC's real designs. Restyle when the references are supplied.
+- No resizing of a template onto a different canvas size; no template categories/tags editing; no template rename/delete outside the dashboard-style card menu.
+- One Brand Kit per browser; no import/export; no brand-locked "apply kit to whole design" action.
+- Pages can't yet be dragged between designs; page thumbnails are not cached across reloads.
 
 ## Phase 4 — Bulk generation
 Variables (`{{name}}`), CSV/paste/JSON import (Papa Parse), column mapping, preview grid, per-variation editing, text-fit warnings, ZIP export (JSZip) with progress and error handling, carousel batches.
