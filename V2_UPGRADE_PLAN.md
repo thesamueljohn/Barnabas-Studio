@@ -54,8 +54,8 @@ Status legend: ✅ fully implemented and verified · 🟡 partially implemented 
 | **Image frames / masks (rect, rounded, circle, ellipse) + drop-to-fill** | ⬜ → ✅ | schema `frame`, `fillShapeWithImage`, `placeImage` | unit + e2e (drag onto frame, click-to-fill, inspector fill, circle export has transparent corners) | done |
 | **Background removal (offline, on-device)** | ⬜ → ✅ | `lib/bgremoval/`, `background-section.tsx`, `public/models` | unit (maths, hashes, asset swap) + e2e with the real model (transparent result, export, undo, restore, cancel, offline with network blocked, failed download, corrupt file, no-Worker fallback) | done; see `BACKGROUND_REMOVAL.md` for model, licences and limits. WebGPU not used |
 | Text: font, size, weight, spacing, align, colour, shadow, auto-height | ✅ | `text-props.tsx` | e2e | |
-| Partial text styling, highlight | ⬜ | — | | Phase 5 (needs rich-text representation) |
-| Text overflow warnings | 🟡 | `lib/bulk/fit.ts` | unit | only in bulk today; Phase 5 |
+| **Partial text styling and highlight** | ⬜ → ✅ | `lib/text/` (runs, layout, dom), `rich-text.tsx`, `text-editor.tsx` | unit (runs, layout, DOM bridge, bulk placeholders) + e2e (style one word, export pixels, persist, undo, shortcuts) | done: bold, italic, underline, colour, highlight per word |
+| **Text overflow warnings** | 🟡 → ✅ | `lib/text/overflow.ts`, `text-props.tsx` | unit + e2e | inspector warning when a box runs past the page; bulk fit checks now understand styled text |
 | Offline-first (service worker, offline status) | ⬜ | — | | Phase 6 |
 | IndexedDB persistence, offline export | ✅ | repositories, `lib/export` | e2e | export needs no network |
 
@@ -115,7 +115,23 @@ Full write-up: `BACKGROUND_REMOVAL.md` (options evaluated, licences, pipeline, l
 - No WebGPU path. ≈19 MB first-use download; the app shell is not yet offline-reloadable (Phase 6).
 - The model file (4.6 MB) is committed under `public/models`; the engine (15 MB) is copied from `node_modules` at install/dev/build time and git-ignored.
 
+## Phase 5 — typography (this milestone)
+Audit first. Already worked: inline editing (textarea), font family (10 bundled + system + uploaded), size, weight, italic, underline, alignment, line and letter spacing, colour, shadow, text-box resizing (side handles reflow, corners scale), word wrapping, auto-height, export through the same renderer. Missing: partial styling, highlight, and any warning when text runs off the page.
+
+**Design decision — runs, not hacks.** Konva's `Text` can't style parts of a string, so styled text is stored as `runs` (`{text, fontWeight?, italic?, underline?, color?, highlight?}`) next to the plain `text` (their joined text must equal it, otherwise runs are ignored). Elements without runs keep using Konva's own `Text`, so every existing design, template and bulk job renders exactly as before; only styled text uses the new renderer. The new renderer is `lib/text/layout.ts` (pure word-wrap over runs, injected measuring) drawn by one Konva shape, and the same layout code measures height for the editor, bulk fit checks and auto-sizing, so measured = drawn = exported.
+- **Editing**: the textarea became a contenteditable (`text-editor.tsx`) so styled words are visible while you type. Select a word and use the formatting bar (Bold, Italic, Underline, colour, highlight, remove highlight, clear) or Ctrl/Cmd+B/I/U. With nothing selected the bar styles the whole text. Paste is plain-text only; Enter inserts a line break; Escape or Ctrl/Cmd+Enter or clicking away commits. Opening and leaving without changes makes no undo step.
+- **Inspector**: "Clear partial formatting"; overflow warning ("runs 70px past the bottom of the page…").
+- **Bulk**: `{{placeholders}}` inside styled text keep their emphasis when filled.
+- **Fonts**: styled weights/italics are loaded before export.
+
+### Behaviour notes and limits
+- Per-word styling covers weight, italic, underline, colour and highlight. Per-word font family and size are not supported (the text box has one family and size).
+- Justified alignment is drawn as left-aligned for styled text (plain text still justifies).
+- A word's bold is a weight override: it relies on the family having a heavier weight (the bundled fonts do; a single-weight family such as Bebas Neue can only fake it).
+- Highlight is drawn as a full-line-height block behind each styled piece, so adjacent highlighted lines touch.
+- While editing, HTML line breaking and the canvas layout agree for normal text but can differ by a word on very narrow boxes or unbreakable strings; the canvas result is what exports.
+- Not done: text-on-path, per-word shadows, lists, hyperlinks, spell check (disabled in the editor).
+
 ## Remaining phases (not started)
-5. Typography (rich text, highlight, overflow warnings)
 6. Offline-first (service worker, offline status, verified offline run)
 7–8. UX polish and the full regression suite

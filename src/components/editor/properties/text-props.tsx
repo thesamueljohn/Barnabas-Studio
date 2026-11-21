@@ -1,10 +1,13 @@
 "use client";
 
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Italic, Underline } from "lucide-react";
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Eraser, Italic, TriangleAlert, Underline } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { describeOverflow, textOverflow } from "@/lib/text/overflow";
+import { runsOf } from "@/lib/text/runs";
 import { Switch } from "@/components/ui/switch";
 import type { TextElement } from "@/lib/document/schema";
 import { patchSelection } from "@/lib/editor/actions";
-import { useEditorStore } from "../editor-context";
+import { useEditor, useEditorStore } from "../editor-context";
 import { IconAction } from "../icon-action";
 import { FontSelect } from "./font-select";
 import { ColorField, NativeSelect, NumberField, Section, Segmented, SliderField } from "./fields";
@@ -24,6 +27,9 @@ export function TextSection({ element }: { element: TextElement }) {
   const store = useEditorStore();
   const patch = (p: Partial<TextElement>, key?: string) => patchSelection(store, p, key && `${key}:${element.id}`);
   const shadow = element.shadow;
+  const pageWidth = useEditor((s) => s.project.width);
+  const pageHeight = useEditor((s) => s.project.height);
+  const overflow = textOverflow(element, { width: pageWidth, height: pageHeight });
 
   return (
     <>
@@ -57,6 +63,18 @@ export function TextSection({ element }: { element: TextElement }) {
           </div>
         </div>
         <ColorField label="Text colour" value={element.color} onChange={(color) => patch({ color }, "color")} />
+        <p className="text-[11px] leading-relaxed text-muted-foreground">To style just one word, double-click the text, select the word and use the formatting bar.</p>
+        {element.runs && runsOf(element) && (
+          <Button variant="outline" size="sm" onClick={() => patch({ runs: undefined })}>
+            <Eraser /> Clear partial formatting
+          </Button>
+        )}
+        {overflow && (
+          <div role="alert" data-testid="text-overflow" className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900">
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+            <span>{describeOverflow(overflow)}</span>
+          </div>
+        )}
       </Section>
 
       <Section title="Spacing">

@@ -48,6 +48,22 @@ export const textElementSchema = z.object({
   /** Name of the bulk-generation variable this text is bound to, e.g. "quote". */
   variable: z.string().optional(),
   shadow: shadowSchema.optional(),
+  /**
+   * Partial styling: pieces of `text` that override weight, italic, underline or colour, or carry a highlight.
+   * Their joined text always equals `text`; if they ever disagree, the text is simply drawn plain.
+   */
+  runs: z
+    .array(
+      z.object({
+        text: z.string(),
+        fontWeight: z.number().int().min(100).max(900).optional(),
+        italic: z.boolean().optional(),
+        underline: z.boolean().optional(),
+        color: hexColor.optional(),
+        highlight: hexColor.optional(),
+      }),
+    )
+    .optional(),
 });
 
 export const shapeElementSchema = z.object({

@@ -9,6 +9,12 @@ export function fontUsesOf(page: Page): FontUse[] {
   for (const el of page.elements) {
     if (el.type !== "text") continue;
     uses.set(`${el.fontFamily}|${el.fontWeight}|${el.italic}`, { family: el.fontFamily, weight: el.fontWeight, italic: el.italic });
+    // Styled runs may need other weights/italics of the same family.
+    for (const r of el.runs ?? []) {
+      const weight = r.fontWeight ?? el.fontWeight;
+      const italic = r.italic ?? el.italic;
+      uses.set(`${el.fontFamily}|${weight}|${italic}`, { family: el.fontFamily, weight, italic });
+    }
   }
   return [...uses.values()];
 }

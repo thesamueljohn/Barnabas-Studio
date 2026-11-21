@@ -1,4 +1,5 @@
 import type { Project } from "@/lib/document/schema";
+import { isPlain, replaceInRuns, runsOf, textOfRuns, type TextRun } from "@/lib/text/runs";
 
 /** `{{name}}` placeholders inside text. Names are letters, digits, `_` or `-`, starting with a letter or `_`. */
 const TOKEN = /\{\{\s*([A-Za-z_][\w-]*)\s*\}\}/g;
@@ -26,6 +27,15 @@ export function findVariables(project: Project): VariableUse[] {
 /** Replace every placeholder; names missing from `values` become empty text. */
 export function fillText(text: string, values: Readonly<Record<string, string>>): string {
   return text.replace(TOKEN, (_all, name: string) => values[name] ?? "");
+}
+
+/** Fill placeholders in a text element, keeping partial styling: each value takes the style of its placeholder. */
+export function fillTextElement<T extends { text: string; runs?: TextRun[] }>(el: T, values: Readonly<Record<string, string>>): T {
+  const runs = runsOf(el);
+  if (!runs) return { ...el, text: fillText(el.text, values), runs: undefined };
+  const filled = replaceInRuns(runs, TOKEN, (m) => values[m[1]!] ?? "");
+  const text = textOfRuns(filled);
+  return { ...el, text, runs: isPlain(filled) || filled.length === 0 ? undefined : filled };
 }
 
 export const hasVariables = (text: string): boolean => {

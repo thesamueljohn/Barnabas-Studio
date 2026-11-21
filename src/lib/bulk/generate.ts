@@ -1,6 +1,6 @@
 import type { DesignElement, Project, TextElement } from "@/lib/document/schema";
 import { fitIssues, type FitIssue } from "./fit";
-import { fillText, hasVariables } from "./variables";
+import { fillTextElement, hasVariables } from "./variables";
 
 export interface Variation {
   project: Project;
@@ -23,7 +23,7 @@ export function generateVariation(source: Project, values: Readonly<Record<strin
     ...page,
     elements: page.elements.map((el) => {
       if (el.type !== "text" || !hasVariables(el.text)) return el;
-      const filled: TextElement = { ...el, text: fillText(el.text, values) };
+      const filled: TextElement = fillTextElement(el, values);
       const beforeHeight = measure(el);
       const afterHeight = filled.text.trim() ? measure(filled) : 0;
       issues.push(

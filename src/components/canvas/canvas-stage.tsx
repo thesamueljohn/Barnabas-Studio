@@ -314,7 +314,7 @@ export function CanvasStage() {
     // Text reflows when dragged from a side handle instead of stretching its glyphs.
     if (allText && (anchor === "middle-left" || anchor === "middle-right")) {
       for (const node of tr.nodes()) {
-        const child = (node as Konva.Group).findOne<Konva.Text>("Text");
+        const child = (node as Konva.Group).findOne<Konva.Text>("Text") ?? (node as Konva.Group).findOne<Konva.Shape>(".rich-text");
         const sx = node.scaleX();
         if (child && sx !== 1) {
           child.width(Math.max(20, child.width() * sx));
@@ -347,7 +347,7 @@ export function CanvasStage() {
       const base = { x: round2(node.x()), y: round2(node.y()), rotation: normalizeAngle(node.rotation()) };
       let patch: Partial<DesignElement>;
       if (el.type === "text") {
-        const child = (node as Konva.Group).findOne<Konva.Text>("Text");
+        const child = (node as Konva.Group).findOne<Konva.Text>("Text") ?? (node as Konva.Group).findOne<Konva.Shape>(".rich-text");
         patch = { ...base, width: round2(Math.max(20, (child?.width() ?? el.width) * sx)), fontSize: round2(Math.max(6, el.fontSize * sy)) };
       } else if (el.type === "line") {
         patch = { ...base, width: round2(Math.max(8, el.width * sx)) };
@@ -550,11 +550,12 @@ export function CanvasStage() {
           el={editing}
           zoom={zoom}
           pad={STAGE_PAD}
-          onCommit={(text) => {
+          onCommit={({ text, runs }) => {
             const s = store.getState();
             s.setEditingText(null);
             if (text.trim() === "") s.dispatch(removeElements(s.activePageId, [editing.id]));
-            else s.dispatch(updateElements(s.activePageId, [editing.id], { text }));
+            // Leaving without changing anything must not create an undo step.
+            else if (text !== editing.text || JSON.stringify(runs ?? null) !== JSON.stringify(editing.runs ?? null)) s.dispatch(updateElements(s.activePageId, [editing.id], { text, runs }));
           }}
         />
       )}

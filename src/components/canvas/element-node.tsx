@@ -4,6 +4,8 @@ import { memo, useLayoutEffect, useRef } from "react";
 import Konva from "konva";
 import { Arrow, Ellipse, Group, Image as KImage, Line, Rect, Text } from "react-konva";
 import { computeImageDraw } from "@/lib/canvas/imageFit";
+import { runsOf } from "@/lib/text/runs";
+import { RichTextContent } from "./rich-text";
 import { arrowHead, shapeStroke, textConfig } from "@/lib/canvas/nodeConfig";
 import type { LoadedImage } from "@/lib/assets/imageCache";
 import type { DesignElement, ImageElement, TextElement } from "@/lib/document/schema";
@@ -31,7 +33,7 @@ export interface ElementNodeProps {
   fontsVersion?: number;
 }
 
-function TextContent({ el, handlers, fontsVersion }: { el: TextElement; handlers?: ElementHandlers; fontsVersion: number }) {
+function PlainText({ el, handlers, fontsVersion }: { el: TextElement; handlers?: ElementHandlers; fontsVersion: number }) {
   const ref = useRef<Konva.Text>(null);
   useLayoutEffect(() => {
     const node = ref.current;
@@ -41,6 +43,11 @@ function TextContent({ el, handlers, fontsVersion }: { el: TextElement; handlers
     if (handlers && Math.abs(h - el.height) > 0.5) handlers.onMeasure(el.id, h);
   }, [handlers, el.id, el.height, el.text, el.width, el.fontSize, el.fontFamily, el.fontWeight, el.italic, el.underline, el.lineHeight, el.letterSpacing, fontsVersion]);
   return <Text ref={ref} {...textConfig(el)} />;
+}
+
+function TextContent({ el, handlers, fontsVersion }: { el: TextElement; handlers?: ElementHandlers; fontsVersion: number }) {
+  const runs = runsOf(el);
+  return runs ? <RichTextContent el={el} runs={runs} handlers={handlers} fontsVersion={fontsVersion} /> : <PlainText el={el} handlers={handlers} fontsVersion={fontsVersion} />;
 }
 
 function ImageContent({ el, image }: { el: ImageElement; image?: LoadedImage | null }) {
