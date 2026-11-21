@@ -35,6 +35,7 @@ export function buildContextMenu(state: Pick<EditorState, "project" | "activePag
   if (unlocked.length > 0) edit.push(item("cut"));
   if (state.clipboard.length > 0) edit.push(item("paste"));
   edit.push(item("duplicate"));
+  if (sel.length === 1 && sel[0]!.type === "image" && !sel[0]!.locked) edit.push(item("crop"));
   if (unlocked.length > 0) edit.push(item("delete"));
   groups.push(edit);
 

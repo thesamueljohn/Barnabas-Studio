@@ -34,6 +34,40 @@ export const insertCopiesBelow = (pageId: string, pairs: readonly (readonly [str
     return els.flatMap((e) => (below.has(e.id) ? [below.get(e.id)!, e] : [e]));
   });
 
+/**
+ * Replace a shape (typically a photo frame) with an image that fills it. The element keeps its id (so the
+ * selection survives), position, size, rotation, group, layer slot and corner rounding; an ellipse shape
+ * becomes an elliptical mask. The uploaded asset is only referenced.
+ */
+export const fillShapeWithImage =
+  (pageId: string, shapeId: string, asset: { assetId: string; name: string }): Command =>
+  (project) =>
+    mapPageElements(project, pageId, (els) => {
+      const i = els.findIndex((e) => e.id === shapeId);
+      const shape = els[i];
+      if (!shape || shape.type !== "shape" || shape.locked) return els;
+      const image: DesignElement = {
+        id: shape.id,
+        type: "image",
+        name: asset.name,
+        assetId: asset.assetId,
+        x: shape.x,
+        y: shape.y,
+        width: shape.width,
+        height: shape.height,
+        rotation: shape.rotation,
+        opacity: shape.opacity,
+        locked: shape.locked,
+        hidden: shape.hidden,
+        ...(shape.groupId ? { groupId: shape.groupId } : {}),
+        ...(shape.layerName ? { layerName: shape.layerName } : {}),
+        fit: "cover",
+        frame: shape.shape === "ellipse" ? "ellipse" : "rect",
+        ...(shape.cornerRadius > 0 && shape.shape === "rect" ? { cornerRadius: shape.cornerRadius } : {}),
+      };
+      return els.map((e, k) => (k === i ? image : e));
+    });
+
 export const getPage = (project: Project, pageId: string): Page | undefined =>
   project.pages.find((p) => p.id === pageId);
 

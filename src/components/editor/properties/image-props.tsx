@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Replace } from "lucide-react";
+import { Crop, Replace } from "lucide-react";
+import { loadAssetImage } from "@/lib/assets/imageCache";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -12,6 +13,8 @@ import { AssetGrid, UploadButton } from "../asset-grid";
 import { useEditorStore } from "../editor-context";
 import { NumberField, Section, Segmented, SliderField } from "./fields";
 
+type FrameKind = "rect" | "rounded" | "circle" | "ellipse";
+
 export function ImageSection({ element }: { element: ImageElement }) {
   const store = useEditorStore();
   const addImages = useAssets((s) => s.addImages);
@@ -19,6 +22,29 @@ export function ImageSection({ element }: { element: ImageElement }) {
   const patch = (p: Partial<ImageElement>, key?: string) => patchSelection(store, p, key && `${key}:${element.id}`);
   const fit = element.fit ?? "cover";
   const zoomable = fit !== "stretch";
+  const round = element.frame === "ellipse";
+  const frameKind: FrameKind = round ? (Math.abs(element.width - element.height) < 1 ? "circle" : "ellipse") : (element.cornerRadius ?? 0) > 0 ? "rounded" : "rect";
+
+  function setFrameShape(kind: FrameKind) {
+    const side = Math.min(element.width, element.height);
+    if (kind === "rect") patch({ frame: "rect", cornerRadius: 0 });
+    else if (kind === "rounded") patch({ frame: "rect", cornerRadius: Math.round(side * 0.12) });
+    else if (kind === "ellipse") patch({ frame: "ellipse", cornerRadius: 0, lockAspect: false, ...(Math.abs(element.width - element.height) < 1 ? { height: Math.round(element.width * 0.75) } : {}) }); // a square one would still read as a circle
+    else patch({ frame: "ellipse", cornerRadius: 0, width: side, height: side, lockAspect: true });
+  }
+
+  /** Undo cropping, zooming and the frame's squashed proportions: the picture as uploaded, at the current width. */
+  async function restoreOriginal() {
+    const loaded = await loadAssetImage(element.assetId);
+    patch({
+      crop: undefined,
+      fit: "cover",
+      zoom: 1,
+      focusX: 0.5,
+      focusY: 0.5,
+      ...(loaded ? { height: Math.max(1, Math.round((element.width * loaded.height) / loaded.width * 100) / 100) } : {}),
+    });
+  }
 
   return (
     <>
@@ -55,7 +81,32 @@ export function ImageSection({ element }: { element: ImageElement }) {
         </Dialog>
       </Section>
 
-      <Section title="Crop & fit">
+      <Section title="Crop & frame">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => store.getState().setCropping(element.id)}>
+            <Crop /> Crop
+          </Button>
+          <Button variant="ghost" size="sm" disabled={!element.crop} onClick={() => patch({ crop: undefined, fit: "cover", zoom: 1, focusX: 0.5, focusY: 0.5 })}>
+            Reset crop
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => void restoreOriginal()}>
+            Restore original
+          </Button>
+        </div>
+        <Segmented
+          label="Frame shape"
+          value={frameKind}
+          onChange={setFrameShape}
+          options={[
+            { value: "rect", label: "Rect", title: "Rectangle frame" },
+            { value: "rounded", label: "Rounded", title: "Rounded rectangle frame" },
+            { value: "circle", label: "Circle", title: "Circle frame" },
+            { value: "ellipse", label: "Oval", title: "Ellipse frame" },
+          ]}
+        />
+      </Section>
+
+      <Section title="Fit & zoom">
         <Segmented
           label="Fit"
           value={fit}

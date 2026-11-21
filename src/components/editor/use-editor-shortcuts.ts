@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { pasteClipboard } from "@/lib/editor/actions";
+import { importImageFiles, imageFilesOf } from "@/lib/editor/images-import";
 import { matchCommand } from "@/lib/editor/shortcuts";
 import type { EditorStore } from "@/lib/editor/store";
 
@@ -15,6 +17,23 @@ export function isTextEntry(target: EventTarget | null): boolean {
  */
 export function useEditorShortcuts(store: EditorStore): void {
   useEffect(() => {
+    // Ctrl/Cmd+V: the browser only reveals clipboard *files* (screenshots, copied images) through the native
+    // paste event, so the key press is left alone. If no paste event follows, paste the editor's own clipboard.
+    let pendingPaste: ReturnType<typeof setTimeout> | null = null;
+    const clearPending = () => {
+      if (pendingPaste) clearTimeout(pendingPaste);
+      pendingPaste = null;
+    };
+
+    function onPaste(e: ClipboardEvent) {
+      if (isTextEntry(e.target) || document.querySelector('[role="dialog"]')) return;
+      clearPending();
+      e.preventDefault();
+      const files = imageFilesOf(e.clipboardData);
+      if (files.length > 0) void importImageFiles(store, files);
+      else pasteClipboard(store);
+    }
+
     function onKeyDown(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing || isTextEntry(e.target)) return;
       const command = matchCommand(e);
@@ -27,10 +46,24 @@ export function useEditorShortcuts(store: EditorStore): void {
       // Arrow keys scroll the pasteboard when there is nothing to nudge.
       if (command.group === "Move" && state.selectedIds.length === 0) return;
 
+      if (command.id === "paste") {
+        clearPending();
+        pendingPaste = setTimeout(() => {
+          pendingPaste = null;
+          pasteClipboard(store);
+        }, 80);
+        return;
+      }
+
       command.run(store);
       e.preventDefault();
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("paste", onPaste);
+    return () => {
+      clearPending();
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("paste", onPaste);
+    };
   }, [store]);
 }

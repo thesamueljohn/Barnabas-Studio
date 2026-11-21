@@ -5,6 +5,7 @@ import { Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useAssets } from "@/lib/assets/store";
 import { addElements } from "@/lib/editor/actions";
+import { placeImage } from "@/lib/editor/images";
 import { insertDescriptor } from "@/lib/editor/insert";
 import { setPageBackground } from "@/lib/editor/commands/project";
 import type { AssetMeta } from "@/lib/persistence";
@@ -16,7 +17,9 @@ export function useImageActions() {
   const addImages = useAssets((s) => s.addImages);
 
   const place = (a: AssetMeta, options: { fullBleed?: boolean } = {}) =>
-    insertDescriptor(store, { type: "asset", assetId: a.id, name: a.name, width: a.width ?? 512, height: a.height ?? 512, ...options });
+    options.fullBleed
+      ? insertDescriptor(store, { type: "asset", assetId: a.id, name: a.name, width: a.width ?? 512, height: a.height ?? 512, ...options })
+      : void placeImage(store, a);
 
   const setBackground = (a: AssetMeta) => {
     const s = store.getState();
@@ -64,7 +67,7 @@ export function UploadsPanel() {
       <div className={over ? "rounded-lg ring-2 ring-primary/50" : undefined}>
         <AssetGrid draggable onPick={(a) => place(a)} onDelete={(a) => void remove(a)} />
       </div>
-      <p className="text-[11px] text-muted-foreground">Click an image to add it, or drag it onto the canvas. Deleting a file here makes any design using it show “Image unavailable”.</p>
+      <p className="text-[11px] text-muted-foreground">Click an image to add it (or to fill a selected frame), or drag it onto the canvas or onto a frame. You can also paste or drop image files. Deleting a file here makes any design using it show “Image unavailable”.</p>
     </div>
   );
 }

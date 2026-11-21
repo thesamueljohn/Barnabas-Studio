@@ -57,6 +57,7 @@ function ImageContent({ el, image }: { el: ImageElement; image?: LoadedImage | n
         zoom: el.zoom,
         focusX: el.focusX,
         focusY: el.focusY,
+        crop: el.crop,
       })
     : null;
 
@@ -67,7 +68,7 @@ function ImageContent({ el, image }: { el: ImageElement; image?: LoadedImage | n
     if (filtered) node.cache({ pixelRatio: 1 });
     else node.clearCache();
     node.getLayer()?.batchDraw();
-  }, [filtered, image, el.width, el.height, el.fit, el.zoom, el.focusX, el.focusY, el.brightness, el.contrast, el.blur, el.grayscale]);
+  }, [filtered, image, el.width, el.height, el.fit, el.zoom, el.focusX, el.focusY, el.crop, el.brightness, el.contrast, el.blur, el.grayscale]);
 
   if (image === undefined) return <Rect width={el.width} height={el.height} fill="#ececec" listening={false} />;
   if (image === null || !draw) {
@@ -102,12 +103,14 @@ function ImageContent({ el, image }: { el: ImageElement; image?: LoadedImage | n
     />
   );
   const radius = Math.min(el.cornerRadius ?? 0, el.width / 2, el.height / 2);
-  if (radius <= 0) return content;
+  const ellipse = el.frame === "ellipse";
+  if (radius <= 0 && !ellipse) return content;
   return (
     <Group
       clipFunc={(ctx) => {
         ctx.beginPath();
-        ctx.roundRect(0, 0, el.width, el.height, radius);
+        if (ellipse) ctx.ellipse(el.width / 2, el.height / 2, el.width / 2, el.height / 2, 0, 0, Math.PI * 2);
+        else ctx.roundRect(0, 0, el.width, el.height, radius);
         ctx.closePath();
       }}
     >

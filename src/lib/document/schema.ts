@@ -58,6 +58,8 @@ export const shapeElementSchema = z.object({
   stroke: hexColor,
   strokeWidth: z.number().min(0),
   cornerRadius: z.number().min(0),
+  /** A photo-frame placeholder: dropping an image on it fills it (the shape becomes an image). */
+  frame: z.boolean().optional(),
 });
 
 export const lineElementSchema = z.object({
@@ -82,6 +84,13 @@ export const imageElementSchema = z.object({
   focusX: z.number().min(0).max(1).optional(),
   focusY: z.number().min(0).max(1).optional(),
   cornerRadius: z.number().min(0).optional(),
+  /** Mask shape. Rectangle (default, with optional cornerRadius) or ellipse (a circle when width = height). */
+  frame: z.enum(["rect", "ellipse"]).optional(),
+  /**
+   * Non-destructive crop: the visible part of the source image as fractions (0..1) of its natural size.
+   * The uploaded asset itself is never changed.
+   */
+  crop: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), width: z.number().gt(0).max(1), height: z.number().gt(0).max(1) }).optional(),
   /** -1..1 */
   brightness: z.number().min(-1).max(1).optional(),
   /** -100..100 */

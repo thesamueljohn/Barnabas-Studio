@@ -67,6 +67,17 @@ export const COMMANDS: readonly EditorCommand[] = [
     { id: `nudge${name}Big`, label: `Nudge ${name.toLowerCase()} 10 px`, group: "Move" as const, chords: [{ keys: [`arrow${name.toLowerCase()}`], shift: true }], repeat: true, run: nudge(dx, dy, true) },
   ]),
   // Commands without a key binding: still registered so menus and buttons share one entry point.
+  {
+    id: "crop",
+    label: "Crop image",
+    group: "Edit",
+    chords: [],
+    run: (s) => {
+      const st = s.getState();
+      const only = st.selectedIds.length === 1 ? st.project.pages.find((p) => p.id === st.activePageId)?.elements.find((e) => e.id === st.selectedIds[0]) : undefined;
+      if (only?.type === "image" && !only.locked) st.setCropping(only.id);
+    },
+  },
   { id: "lock", label: "Lock / unlock", group: "Arrange", chords: [], run: toggleLockSelection },
   { id: "copyStyle", label: "Copy style", group: "Edit", chords: [], run: (s) => void copyStyle(s) },
   { id: "pasteStyle", label: "Paste style", group: "Edit", chords: [], run: (s) => void pasteStyle(s) },

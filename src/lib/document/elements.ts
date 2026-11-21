@@ -54,6 +54,32 @@ export function createTextElement(preset: TextPreset, canvas: Canvas): TextEleme
   };
 }
 
+export type FramePreset = "rect" | "rounded" | "circle" | "ellipse";
+
+/** An empty photo frame: a labelled grey placeholder that an image can be dropped onto. */
+export function createFrameElement(preset: FramePreset, canvas: Canvas): ShapeElement {
+  const base = Math.round(Math.min(canvas.width, canvas.height) * 0.4);
+  const width = preset === "ellipse" ? Math.round(base * 1.3) : base;
+  const names: Record<FramePreset, string> = { rect: "Photo frame", rounded: "Rounded photo frame", circle: "Circle photo frame", ellipse: "Ellipse photo frame" };
+  return {
+    ...common,
+    id: newId(),
+    type: "shape",
+    name: names[preset],
+    shape: preset === "circle" || preset === "ellipse" ? "ellipse" : "rect",
+    frame: true,
+    x: Math.round((canvas.width - width) / 2),
+    y: Math.round((canvas.height - base) / 2),
+    width,
+    height: base,
+    fill: "#e5e7eb",
+    stroke: "#9ca3af",
+    strokeWidth: 2,
+    cornerRadius: preset === "rounded" ? Math.round(base * 0.12) : 0,
+    ...(preset === "circle" ? { lockAspect: true } : {}),
+  };
+}
+
 export type ShapePreset = "rect" | "rounded" | "ellipse" | "circle";
 
 export function createShapeElement(preset: ShapePreset, canvas: Canvas): ShapeElement {

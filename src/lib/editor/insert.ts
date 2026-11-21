@@ -1,8 +1,10 @@
 import {
+  createFrameElement,
   createImageElement,
   createLineElement,
   createShapeElement,
   createTextElement,
+  type FramePreset,
   type ShapePreset,
   type TextPreset,
 } from "@/lib/document/elements";
@@ -14,6 +16,7 @@ import type { EditorStore } from "./store";
 export type InsertDescriptor =
   | { type: "text"; preset: TextPreset }
   | { type: "shape"; preset: ShapePreset }
+  | { type: "frame"; preset: FramePreset }
   | { type: "line"; arrow: boolean }
   | { type: "textStyle"; style: TextStyleSpec }
   | { type: "asset"; assetId: string; name: string; width: number; height: number; fullBleed?: boolean };
@@ -52,6 +55,8 @@ export function createFromDescriptor(d: InsertDescriptor, canvas: { width: numbe
       return createTextElement(d.preset, canvas);
     case "shape":
       return createShapeElement(d.preset, canvas);
+    case "frame":
+      return createFrameElement(d.preset, canvas);
     case "line":
       return createLineElement(d.arrow, canvas);
     case "textStyle": {

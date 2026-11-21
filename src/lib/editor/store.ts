@@ -45,6 +45,9 @@ export interface EditorState {
   enteredGroupId: string | null;
   /** Style captured by "Copy style" (UI-only). */
   styleClipboard: ElementStyle | null;
+  /** Image currently in crop mode (UI-only; leaving it applies nothing). */
+  croppingId: string | null;
+  setCropping: (id: string | null) => void;
   setStyleClipboard: (style: ElementStyle | null) => void;
   shortcutsOpen: boolean;
   setEnteredGroup: (id: string | null) => void;
@@ -119,6 +122,8 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
       clipboard: [],
       enteredGroupId: null,
       styleClipboard: null,
+      croppingId: null,
+      setCropping: (croppingId) => set({ croppingId, editingTextId: null }),
       setStyleClipboard: (styleClipboard) => set({ styleClipboard }),
       shortcutsOpen: false,
       setEnteredGroup: (enteredGroupId) => set({ enteredGroupId }),
@@ -131,7 +136,8 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
           const page = get().project.pages.find((p) => p.id === get().activePageId);
           keep = ids.length > 0 && ids.every((id) => page?.elements.find((e) => e.id === id)?.groupId === entered) ? entered : null;
         }
-        set({ selectedIds: ids, editingTextId: null, enteredGroupId: keep });
+        const cropping = get().croppingId;
+        set({ selectedIds: ids, editingTextId: null, enteredGroupId: keep, croppingId: cropping && ids.length === 1 && ids[0] === cropping ? cropping : null });
       },
       setEditingText: (id) => set({ editingTextId: id, selectedIds: id ? [id] : get().selectedIds }),
       setSnap: (patch) => set({ snap: { ...get().snap, ...patch } }),
@@ -170,6 +176,7 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
           history: result.history,
           selectedIds: pruneSelection(get().selectedIds, result.present),
           editingTextId: null,
+          croppingId: null,
           activePageId: reconcileActivePage(get().activePageId, project, result.present),
         });
         schedule();
@@ -184,11 +191,12 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
           history: result.history,
           selectedIds: pruneSelection(get().selectedIds, result.present),
           editingTextId: null,
+          croppingId: null,
           activePageId: reconcileActivePage(get().activePageId, project, result.present),
         });
         schedule();
       },
-      setActivePage: (activePageId) => set({ activePageId, selectedIds: [], editingTextId: null, enteredGroupId: null }),
+      setActivePage: (activePageId) => set({ activePageId, selectedIds: [], editingTextId: null, enteredGroupId: null, croppingId: null }),
       flush: async () => {
         if (timer) {
           clearTimeout(timer);

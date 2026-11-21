@@ -33,12 +33,26 @@ export function PaletteButton({ label, icon, descriptor }: { label: string; icon
   );
 }
 
+const FRAMES: { label: string; icon: React.ReactNode; descriptor: InsertDescriptor }[] = [
+  { label: "Photo frame", icon: <Square />, descriptor: { type: "frame", preset: "rect" } },
+  { label: "Rounded photo frame", icon: <SquareRoundCorner />, descriptor: { type: "frame", preset: "rounded" } },
+  { label: "Round photo frame", icon: <Circle />, descriptor: { type: "frame", preset: "circle" } },
+  { label: "Oval photo frame", icon: <RectangleHorizontal className="scale-y-75" />, descriptor: { type: "frame", preset: "ellipse" } },
+];
+
 export function ElementsPanel() {
   return (
     <div className="grid gap-4">
       <p className="text-sm text-muted-foreground">Click to add, or drag onto the canvas.</p>
       <div className="grid grid-cols-3 gap-2">
         {ITEMS.map((i) => (
+          <PaletteButton key={i.label} {...i} />
+        ))}
+      </div>
+      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Photo frames</h3>
+      <p className="-mt-2 text-xs text-muted-foreground">Add a frame, then drop an image on it (or select it and click an upload) to fill it.</p>
+      <div className="grid grid-cols-2 gap-2">
+        {FRAMES.map((i) => (
           <PaletteButton key={i.label} {...i} />
         ))}
       </div>

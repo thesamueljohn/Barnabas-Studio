@@ -12,10 +12,16 @@ import { constrainAxis, hitStack, nextInStack, restrictSnap } from "@/lib/canvas
 import { cloneElements } from "@/lib/document/elements";
 import { expandToGroups } from "@/lib/editor/groups";
 import { isAspectLocked } from "@/lib/editor/aspect";
+import { placeImage } from "@/lib/editor/images";
+import { importImageFiles } from "@/lib/editor/images-import";
 import { insertCopiesBelow, removeElements, updateElements, updateElementsEach } from "@/lib/editor/commands/elements";
 import { DND_MIME, insertDescriptor, type InsertDescriptor } from "@/lib/editor/insert";
 import { getActivePage, selectActivePage, zoomOf } from "@/lib/editor/selectors";
-import type { DesignElement, TextElement } from "@/lib/document/schema";
+import type { DesignElement, ImageElement, TextElement } from "@/lib/document/schema";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { isTextEntry } from "@/components/editor/use-editor-shortcuts";
+import { CropLayer, type CropApi } from "./crop-layer";
 import { useEditor, useEditorStore } from "@/components/editor/editor-context";
 import type { ElementHandlers } from "./element-node";
 import { GuideOverlay } from "./guides";
@@ -42,6 +48,7 @@ export function CanvasStage() {
   const zoom = useEditor(zoomOf);
   const selectedIds = useEditor((s) => s.selectedIds);
   const editingTextId = useEditor((s) => s.editingTextId);
+  const croppingId = useEditor((s) => s.croppingId);
   const images = useAssetImages(page);
   const fontsVersion = useFontsVersion(page);
 
@@ -56,6 +63,7 @@ export function CanvasStage() {
   const resize = useRef<{ others: Box[]; moving: Box } | null>(null);
   const marquee = useRef<{ origin: { x: number; y: number }; additive: boolean; base: string[] } | null>(null);
   const measureQueue = useRef(new Map<string, number>());
+  const cropApi = useRef<CropApi | null>(null);
 
   // Handlers read the live page from the store instead of closing over render-time values.
   const currentPage = useCallback(() => {
@@ -206,6 +214,8 @@ export function CanvasStage() {
           s.select([el.id]);
         }
         if (el.type === "text" && !el.locked) s.setEditingText(el.id);
+        // Double-clicking an image enters crop mode (once it is no longer inside an unopened group).
+        else if (el.type === "image" && !el.locked && (!el.groupId || s.enteredGroupId === el.groupId)) s.setCropping(el.id);
       },
 
       // Text height is derived from layout. Batch measurements into one silent (no-undo) update.
@@ -237,10 +247,10 @@ export function CanvasStage() {
   useEffect(() => {
     const tr = trRef.current;
     if (!tr) return;
-    const picked = editingTextId ? [] : selectedEls.map((e) => nodes.current.get(e.id)).filter((n): n is Konva.Group => Boolean(n));
+    const picked = editingTextId || croppingId ? [] : selectedEls.map((e) => nodes.current.get(e.id)).filter((n): n is Konva.Group => Boolean(n));
     tr.nodes(picked);
     tr.getLayer()?.batchDraw();
-  }, [selectedEls, editingTextId, page.elements]);
+  }, [selectedEls, editingTextId, croppingId, page.elements]);
 
   const enabledAnchors = allLines
     ? ["middle-left", "middle-right"]
@@ -351,11 +361,43 @@ export function CanvasStage() {
     s.dispatch(updateElementsEach(s.activePageId, patches));
   };
 
+  const finishCrop = useCallback(() => {
+    const s = store.getState();
+    const id = s.croppingId;
+    if (!id) return;
+    const result = cropApi.current?.commit();
+    if (!result) {
+      toast.info("Keep part of the picture inside the frame to crop.");
+      return;
+    }
+    const { fit, crop, x, y, width, height } = result;
+    s.dispatch(updateElements(s.activePageId, [id], { crop, x, y, width, height, fit, zoom: 1, focusX: 0.5, focusY: 0.5 } as Partial<DesignElement>));
+    s.setCropping(null);
+  }, [store]);
+
+  // Enter applies the crop. (Escape is the global "deselect", which also leaves crop mode without applying.)
+  useEffect(() => {
+    if (!croppingId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter" && !isTextEntry(e.target)) {
+        e.preventDefault();
+        finishCrop();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [croppingId, finishCrop]);
+
   // ---- Marquee selection + click-to-deselect -----------------------------------------------
   const onStageDown = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
     const stage = e.target.getStage();
     const isBackground = e.target === stage || e.target.name() === "page-bg";
     if (!stage || !isBackground) return;
+    if (store.getState().croppingId) {
+      // Clicking outside the picture applies the crop (Escape cancels).
+      finishCrop();
+      return;
+    }
     const p = stage.getRelativePointerPosition();
     if (!p) return;
     const additive = "shiftKey" in e.evt && e.evt.shiftKey;
@@ -414,13 +456,22 @@ export function CanvasStage() {
     const payload = e.dataTransfer.getData(DND_MIME);
     if (payload) {
       try {
-        insertDescriptor(store, JSON.parse(payload) as InsertDescriptor, at);
+        const d = JSON.parse(payload) as InsertDescriptor;
+        // An uploaded image dropped on a shape or photo frame fills it.
+        if (d.type === "asset" && !d.fullBleed) placeImage(store, { id: d.assetId, name: d.name, width: d.width, height: d.height }, at);
+        else insertDescriptor(store, d, at);
       } catch {
         /* ignore malformed payloads */
       }
+      return;
     }
+    // Image files dragged in from the desktop.
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length) void importImageFiles(store, files, at);
   };
 
+  const cropEl = croppingId ? (page.elements.find((e) => e.id === croppingId && e.type === "image") as ImageElement | undefined) : undefined;
+  const cropImage = cropEl ? images.get(cropEl.assetId) : undefined;
   const editing = editingTextId ? (page.elements.find((e) => e.id === editingTextId) as TextElement | undefined) : undefined;
   const stageW = width * zoom + STAGE_PAD * 2;
   const stageH = height * zoom + STAGE_PAD * 2;
@@ -429,7 +480,7 @@ export function CanvasStage() {
     <div
       className="relative"
       style={{ width: stageW, height: stageH }}
-      onDragOver={(e) => e.dataTransfer.types.includes(DND_MIME) && e.preventDefault()}
+      onDragOver={(e) => (e.dataTransfer.types.includes(DND_MIME) || e.dataTransfer.types.includes("Files")) && e.preventDefault()}
       onDrop={onDrop}
     >
       <div
@@ -451,7 +502,7 @@ export function CanvasStage() {
         onTouchStart={onStageDown}
         data-testid="canvas-stage"
       >
-        <PageScene page={page} width={width} height={height} images={images} handlers={handlers} editingTextId={editingTextId} fontsVersion={fontsVersion} />
+        <PageScene page={page} width={width} height={height} images={images} handlers={handlers} editingTextId={editingTextId ?? croppingId} fontsVersion={fontsVersion} />
         <Layer ref={overlayRef}>
           <Transformer
             ref={trRef}
@@ -477,7 +528,22 @@ export function CanvasStage() {
             onTransformEnd={onTransformEnd}
           />
         </Layer>
+        {cropEl && cropImage && <CropLayer key={cropEl.id} el={cropEl} image={cropImage} apiRef={cropApi} />}
       </Stage>
+      {cropEl && cropImage && (
+        <div role="toolbar" aria-label="Crop" className="absolute top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-lg border bg-card p-1 text-sm shadow-md">
+          <span className="hidden px-2 text-xs text-muted-foreground md:inline">Drag the picture to move it. Drag the handles to crop.</span>
+          <Button size="sm" variant="ghost" onClick={() => cropApi.current?.reset()}>
+            Reset
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => store.getState().setCropping(null)}>
+            Cancel
+          </Button>
+          <Button size="sm" onClick={finishCrop}>
+            Done
+          </Button>
+        </div>
+      )}
       {editing && (
         <TextEditor
           key={editing.id}

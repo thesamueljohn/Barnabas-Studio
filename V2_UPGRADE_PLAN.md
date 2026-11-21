@@ -33,7 +33,7 @@ Status legend: ✅ fully implemented and verified · 🟡 partially implemented 
 | **Space+drag pan** | ⬜ → ✅ | `workspace.tsx` | e2e | done; pans by scrolling, so it only has an effect when the page is larger than the viewport |
 | Double-click: text edit | ✅ | `canvas-stage.tsx` | e2e `text: add, edit in place` | none |
 | Double-click: step into group | ⬜ → ✅ | `canvas-stage.tsx`, store `enteredGroupId` | unit + e2e | done; Escape steps out |
-| Double-click: image crop mode | ⬜ | — | — | Phase 3 (today cropping is zoom/pan/fit in the panel) |
+| **Double-click: image crop mode** | ⬜ → ✅ | `crop-layer.tsx`, `lib/canvas/crop.ts` | unit (geometry, round-trip) + e2e (handle drag, pan, Done/Enter/Cancel/Escape, export pixels) | done |
 | Marquee selection | ✅ | `canvas-stage.tsx` | e2e | now group-aware |
 | Snapping (centre, edges, margins, elements, equal spacing) | ✅ | `lib/canvas/snapping.ts` | unit + e2e | Phase 2 audit of rotated resize |
 | Snapping while resizing rotated elements | ⬜ | — | README known gap | Not done: rotated elements resize freely (moving always snaps using rotated bounds). Documented limit |
@@ -49,9 +49,9 @@ Status legend: ✅ fully implemented and verified · 🟡 partially implemented 
 | **Context menu** | ⬜ → ✅ | `context-menu.tsx`, `lib/editor/menu.ts` | unit (menu model) + e2e | done; only applicable items, keyboard operable |
 | **Copy / paste style** | ⬜ → ✅ | `lib/editor/style.ts` | unit + e2e | done (same element type only) |
 | Image upload (file picker, drag-drop), reuse, replace | ✅ | `uploads-panel.tsx`, `lib/assets` | e2e | |
-| Paste image from clipboard | ⬜ | — | grep finds none | Phase 3 |
-| Non-destructive crop with frame resize | 🟡 | `imageFit.ts`, `image-props.tsx` | unit | Phase 3 |
-| Image frames / masks (rect, rounded, circle, ellipse) | ⬜ | — | only `cornerRadius` | Phase 3 |
+| **Paste image from clipboard** | ⬜ → ✅ | `use-editor-shortcuts.ts`, `images-import.ts` | e2e (synthetic paste event; not tested with the real OS clipboard) | done; also drag-and-drop of files from the desktop onto the canvas |
+| **Non-destructive crop with frame resize, reset, restore original** | 🟡 → ✅ | schema `crop`, `imageFit.ts` | unit + e2e | done; the asset is never modified |
+| **Image frames / masks (rect, rounded, circle, ellipse) + drop-to-fill** | ⬜ → ✅ | schema `frame`, `fillShapeWithImage`, `placeImage` | unit + e2e (drag onto frame, click-to-fill, inspector fill, circle export has transparent corners) | done |
 | Background removal | ⬜ | — | | Phase 4 (model research first) |
 | Text: font, size, weight, spacing, align, colour, shadow, auto-height | ✅ | `text-props.tsx` | e2e | |
 | Partial text styling, highlight | ⬜ | — | | Phase 5 (needs rich-text representation) |
@@ -87,8 +87,23 @@ Audit first: selection, marquee, snapping, align, inspector and layer order alre
 - Layers panel selects a single element even if grouped (that is how you reach one member without double-clicking on the canvas).
 - Not done: snapping while resizing rotated elements; nested groups; alignment shortcuts.
 
+## Phase 3 — advanced image editing (this milestone)
+Audit first: upload (picker, uploads-panel drop), content sniffing, SVG sanitising, replace image, fit/zoom/pan sliders and filters already worked. Gaps closed:
+- **Crop mode** (double-click, Crop button, context menu): the whole picture is shown dimmed under a bright window. Drag the picture to reposition it; drag the window's handles to resize the frame (proportional when aspect is locked, which is the default for images; Shift toggles). Done / Enter applies, Cancel / Escape discards, clicking outside applies, Reset restores the full picture.
+- **Non-destructive**: a normalised `crop` rectangle on the element; the frame becomes the window so the visible pixels keep their on-canvas size and place. Inspector buttons: Reset crop, Restore original (also restores the picture's own proportions).
+- **Frames**: rectangle, rounded, circle, oval masks on any picture (`frame` + `cornerRadius`), switchable in the inspector. Rendering stays vector-style (Konva clip), nothing is rasterised; export uses the same code.
+- **Photo frames**: placeholder shapes in Elements. Dropping an upload on a shape or frame, clicking an upload while one is selected, or "Fill with image" in the shape inspector turns it into a picture in the same layer slot with the same geometry (one undo step).
+- **Getting images in**: paste (screenshots/copied images) and dropping image files from the desktop, placed at the drop point or into a frame under it.
+- Schema: optional `crop`, `frame` (image), `frame` flag (shape). No migration needed; old documents load unchanged (unit-tested).
+
+### Behaviour notes and limits
+- Crop applies to the picture's own frame; zoom/pan sliders still work inside a crop.
+- Crop mode works on rotated pictures (the window offset is rotated into document space) but the window itself can't be rotated.
+- Pasting uses the browser's paste event; the Ctrl+V key press itself is left to the browser so image files are visible, with a fallback to the editor's own clipboard when no paste event follows. The context-menu Paste only uses the editor's clipboard (browsers don't allow silent clipboard reads).
+- Image frames clip with an ellipse/rounded rect; there is no custom-shape (star, heart, …) mask yet.
+- Not tested: the real OS clipboard and real file drags from the desktop (both simulated with synthetic events).
+
 ## Remaining phases (not started)
-3. Image editing (crop mode, frames/masks, clipboard paste)
 4. Offline background removal (model/licence research before code)
 5. Typography (rich text, highlight, overflow warnings)
 6. Offline-first (service worker, offline status, verified offline run)
