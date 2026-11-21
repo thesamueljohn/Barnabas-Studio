@@ -10,6 +10,12 @@ export type SaveStatus = "saved" | "saving" | "error";
 
 export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 4;
+export const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4] as const;
+
+/** The next preset zoom in the given direction from the current zoom, or null at the end of the range. */
+export function nextZoom(current: number, dir: 1 | -1): number | null {
+  return dir === 1 ? (ZOOM_STEPS.find((z) => z > current + 0.001) ?? null) : ([...ZOOM_STEPS].reverse().find((z) => z < current - 0.001) ?? null);
+}
 export const COALESCE_WINDOW_MS = 600;
 
 export interface SnapPrefs {
@@ -68,6 +74,8 @@ export interface EditorState {
   setActivePage: (pageId: string) => void;
   /** Resolves once any pending write has finished. */
   flush: () => Promise<void>;
+  /** Save the current document again right now (after a failed save). */
+  retrySave: () => Promise<void>;
 }
 
 export const AUTOSAVE_DELAY_MS = 800;
@@ -197,6 +205,7 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
         schedule();
       },
       setActivePage: (activePageId) => set({ activePageId, selectedIds: [], editingTextId: null, enteredGroupId: null, croppingId: null }),
+      retrySave: () => write(),
       flush: async () => {
         if (timer) {
           clearTimeout(timer);

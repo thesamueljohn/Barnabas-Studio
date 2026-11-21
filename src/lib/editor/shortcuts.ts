@@ -2,7 +2,8 @@ import {
   alignSelection, copySelection, copyStyle, cutSelection, distributeSelection, pasteStyle, toggleLockSelection, deleteSelection, duplicateSelection, escapeSelection, groupSelection,
   nudgeSelection, pasteClipboard, reorderSelection, selectAll, ungroupSelection,
 } from "./actions";
-import type { EditorStore } from "./store";
+import { zoomOf } from "./selectors";
+import { nextZoom, type EditorStore } from "./store";
 
 /**
  * The editor's command registry. Shortcuts, toolbar buttons, the help dialog and (later) the context menu
@@ -90,6 +91,31 @@ export const COMMANDS: readonly EditorCommand[] = [
     chords: [] as readonly Chord[],
     run: (s: EditorStore) => alignSelection(s, mode),
   })),
+  {
+    id: "zoomIn",
+    label: "Zoom in",
+    group: "View",
+    chords: [{ keys: ["=", "+"], mod: true }],
+    display: ["Mod+="],
+    run: (s) => {
+      const st = s.getState();
+      const z = nextZoom(zoomOf(st), 1);
+      if (z) st.setZoom(z);
+    },
+  },
+  {
+    id: "zoomOut",
+    label: "Zoom out",
+    group: "View",
+    chords: [{ keys: ["-", "_"], mod: true }],
+    display: ["Mod+-"],
+    run: (s) => {
+      const st = s.getState();
+      const z = nextZoom(zoomOf(st), -1);
+      if (z) st.setZoom(z);
+    },
+  },
+  { id: "zoom100", label: "Zoom to 100%", group: "View", chords: [{ keys: ["1"], mod: true }], run: (s) => s.getState().setZoom(1) },
   { id: "fit", label: "Fit to screen", group: "View", chords: [{ keys: ["0"], mod: true }], run: (s) => s.getState().fitToScreen() },
   { id: "help", label: "Keyboard shortcuts", group: "Help", chords: [{ keys: ["?"] }], display: ["?"], run: (s) => s.getState().setShortcutsOpen(!s.getState().shortcutsOpen) },
 ];

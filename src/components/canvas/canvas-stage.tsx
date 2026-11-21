@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type Konva from "konva";
 import { Layer, Stage, Transformer } from "react-konva";
 import { useAssetImages } from "@/hooks/use-asset-images";
@@ -64,6 +64,8 @@ export function CanvasStage() {
   const marquee = useRef<{ origin: { x: number; y: number }; additive: boolean; base: string[] } | null>(null);
   const measureQueue = useRef(new Map<string, number>());
   const cropApi = useRef<CropApi | null>(null);
+  const dragDepth = useRef(0);
+  const [dropActive, setDropActive] = useState(false);
 
   // Handlers read the live page from the store instead of closing over render-time values.
   const currentPage = useCallback(() => {
@@ -141,6 +143,7 @@ export function CanvasStage() {
           return;
         }
         pendingShiftRemove.current = null; // it was a drag, not a click
+        guides.current?.hideHover();
         const s = store.getState();
         const ids = new Set(s.selectedIds.includes(el.id) ? s.selectedIds : [el.id]);
         const items = currentPage().elements.filter((x) => ids.has(x.id) && !x.locked).map((x) => ({ el: x, x: x.x, y: x.y }));
@@ -204,6 +207,15 @@ export function CanvasStage() {
           const pairs = ctx.items.map((i, k) => [i.el.id, copies[k]!] as const);
           s.dispatch((project) => move(insertCopiesBelow(s.activePageId, pairs)(project)));
         } else s.dispatch(move);
+      },
+
+      onHover: (el, e) => {
+        const s = store.getState();
+        const container = e?.target.getStage()?.container();
+        if (container) container.style.cursor = !el ? "" : el.locked ? "not-allowed" : "move";
+        // No outline while dragging, marquee-selecting, typing or cropping, nor over what is already selected.
+        if (!el || drag.current || marquee.current || s.editingTextId || s.croppingId || s.selectedIds.includes(el.id)) guides.current?.hideHover();
+        else guides.current?.showHover(el, el.locked);
       },
 
       onDoubleClick: (el) => {
@@ -480,8 +492,21 @@ export function CanvasStage() {
     <div
       className="relative"
       style={{ width: stageW, height: stageH }}
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes(DND_MIME) && !e.dataTransfer.types.includes("Files")) return;
+        dragDepth.current++;
+        setDropActive(true);
+      }}
+      onDragLeave={() => {
+        dragDepth.current = Math.max(0, dragDepth.current - 1);
+        if (dragDepth.current === 0) setDropActive(false);
+      }}
       onDragOver={(e) => (e.dataTransfer.types.includes(DND_MIME) || e.dataTransfer.types.includes("Files")) && e.preventDefault()}
-      onDrop={onDrop}
+      onDrop={(e) => {
+        dragDepth.current = 0;
+        setDropActive(false);
+        onDrop(e);
+      }}
     >
       <div
         aria-hidden
@@ -490,6 +515,16 @@ export function CanvasStage() {
         className="pointer-events-none absolute bg-white shadow-[0_1px_3px_rgb(0_0_0/0.12),0_8px_30px_rgb(0_0_0/0.08)]"
         style={{ left: STAGE_PAD, top: STAGE_PAD, width: width * zoom, height: height * zoom }}
       />
+      {dropActive && (
+        <div
+          aria-hidden
+          data-testid="drop-indicator"
+          className="pointer-events-none absolute z-10 flex items-start justify-center rounded-sm ring-2 ring-primary/70 ring-offset-2 ring-offset-transparent"
+          style={{ left: STAGE_PAD, top: STAGE_PAD, width: width * zoom, height: height * zoom, background: "rgba(47,111,94,0.06)" }}
+        >
+          <span className="mt-3 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground shadow">Drop to add to this page</span>
+        </div>
+      )}
       <Stage
         ref={stageRef}
         width={stageW}
@@ -516,7 +551,8 @@ export function CanvasStage() {
             borderStrokeWidth={1.5}
             anchorStroke="#2f6f5e"
             anchorFill="#ffffff"
-            anchorSize={10}
+            anchorSize={12}
+            anchorStrokeWidth={1.5}
             anchorCornerRadius={3}
             rotateAnchorOffset={26}
             rotationSnaps={ROTATION_SNAPS}

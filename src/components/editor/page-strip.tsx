@@ -118,9 +118,11 @@ export function PageStrip() {
                     overId === page.id && dragId !== page.id && "ring-2 ring-primary/60",
                   )}
                 >
-                  {thumb && (
+                  {thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element -- data: URL preview generated locally
                     <img src={thumb} alt="" draggable={false} className="size-full object-cover" />
+                  ) : (
+                    <div aria-hidden className="size-full animate-pulse bg-muted/60" />
                   )}
                 </div>
                 <span className="text-[11px] text-muted-foreground tabular-nums">{i + 1}</span>

@@ -9,6 +9,7 @@ import { ShortcutsDialog } from "./shortcuts-dialog";
 import { TopBar } from "./top-bar";
 import { Workspace } from "./workspace";
 import { useEditorStore } from "./editor-context";
+import { useEditorFeedback } from "./use-editor-feedback";
 import { useEditorShortcuts } from "./use-editor-shortcuts";
 
 export function EditorShell() {
@@ -17,6 +18,7 @@ export function EditorShell() {
   const [panel, setPanel] = useState<RailId | null>(() => (window.innerWidth < 1100 ? null : "elements"));
 
   useEditorShortcuts(store);
+  useEditorFeedback(store);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background">

@@ -8,7 +8,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: "list",
-  use: { baseURL: external ?? "http://localhost:3100", trace: "retain-on-failure" },
+  use: { baseURL: external ?? "http://localhost:3100", trace: "off" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: external
     ? undefined

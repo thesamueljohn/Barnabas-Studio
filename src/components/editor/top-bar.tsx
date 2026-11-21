@@ -8,13 +8,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { renameProject } from "@/lib/editor/commands/project";
+import { nextZoom } from "@/lib/editor/store";
 import { useEditor, useEditorStore } from "./editor-context";
 import { ExportDialog } from "./export-dialog";
 import { OfflineStatus } from "@/components/pwa/offline-status";
 import { IconAction } from "./icon-action";
 import { SaveTemplateDialog } from "./save-template-dialog";
-
-const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 
 function ProjectName() {
   const store = useEditorStore();
@@ -135,10 +134,7 @@ function ZoomControls() {
   const zoom = useEditor((s) => (s.zoomMode === "fit" ? s.fitZoom : s.zoom));
 
   function step(dir: 1 | -1) {
-    const next =
-      dir === 1
-        ? ZOOM_STEPS.find((z) => z > zoom + 0.001)
-        : [...ZOOM_STEPS].reverse().find((z) => z < zoom - 0.001);
+    const next = nextZoom(zoom, dir);
     if (next) store.getState().setZoom(next);
   }
 
@@ -147,9 +143,22 @@ function ZoomControls() {
       <IconAction label="Zoom out" onClick={() => step(-1)}>
         <Minus />
       </IconAction>
-      <span data-testid="zoom-label" className="w-12 text-center text-xs tabular-nums text-muted-foreground">
-        {Math.round(zoom * 100)}%
-      </span>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              data-testid="zoom-label"
+              aria-label={`Zoom ${Math.round(zoom * 100)}%. Activate to zoom to 100%`}
+              onClick={() => store.getState().setZoom(1)}
+              className="w-12 rounded-md py-1 text-center text-xs tabular-nums text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
+          }
+        >
+          {Math.round(zoom * 100)}%
+        </TooltipTrigger>
+        <TooltipContent>Zoom to 100% (Ctrl+1)</TooltipContent>
+      </Tooltip>
       <IconAction label="Zoom in" onClick={() => step(1)}>
         <Plus />
       </IconAction>

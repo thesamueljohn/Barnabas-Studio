@@ -1,0 +1,31 @@
+{
+  "id": "legacy-fixture-1",
+  "schemaVersion": 1,
+  "name": "Legacy Phase 2 design",
+  "kind": "design",
+  "width": 1080,
+  "height": 1080,
+  "tags": [],
+  "createdAt": 1760000000000,
+  "updatedAt": 1760000100000,
+  "pages": [
+    {
+      "id": "pg1",
+      "background": { "kind": "color", "color": "#f4efe6" },
+      "elements": [
+        { "id": "e1", "type": "shape", "name": "Rectangle", "shape": "rect", "x": 100, "y": 100, "width": 400, "height": 300, "rotation": 0, "opacity": 1, "locked": false, "hidden": false, "fill": "#2f6f5e", "stroke": "#000000", "strokeWidth": 0, "cornerRadius": 24 },
+        { "id": "e2", "type": "text", "name": "Heading", "text": "Grace and peace", "x": 120, "y": 520, "width": 800, "height": 110, "rotation": 0, "opacity": 1, "locked": false, "hidden": false, "fontFamily": "Playfair Display", "fontSize": 96, "fontWeight": 700, "italic": false, "underline": false, "align": "left", "lineHeight": 1.1, "letterSpacing": 0, "color": "#171717", "shadow": { "color": "#000000", "blur": 8, "offsetX": 0, "offsetY": 4, "opacity": 0.3 } },
+        { "id": "e3", "type": "line", "name": "Arrow", "x": 120, "y": 700, "width": 300, "height": 6, "rotation": 0, "opacity": 1, "locked": false, "hidden": false, "stroke": "#171717", "strokeWidth": 6, "arrowHead": true },
+        { "id": "e4", "type": "image", "name": "Photo", "assetId": "asset-that-was-deleted", "x": 600, "y": 100, "width": 300, "height": 300, "rotation": 10, "opacity": 0.9, "locked": false, "hidden": false, "fit": "cover", "zoom": 1.5, "focusX": 0.4, "focusY": 0.6, "cornerRadius": 12, "brightness": 0.1, "contrast": 5, "blur": 0, "grayscale": false },
+        { "id": "e5", "type": "text", "name": "Locked note", "text": "Locked note", "x": 700, "y": 900, "width": 300, "height": 40, "rotation": 0, "opacity": 1, "locked": true, "hidden": false, "fontFamily": "Inter", "fontSize": 32, "fontWeight": 400, "italic": true, "underline": true, "align": "center", "lineHeight": 1.4, "letterSpacing": 1, "color": "#555555" }
+      ]
+    },
+    {
+      "id": "pg2",
+      "background": { "kind": "color", "color": "#101820" },
+      "elements": [
+        { "id": "e6", "type": "text", "name": "Quote", "text": "Second page", "x": 100, "y": 400, "width": 880, "height": 80, "rotation": 0, "opacity": 1, "locked": false, "hidden": false, "fontFamily": "Inter", "fontSize": 64, "fontWeight": 600, "italic": false, "underline": false, "align": "center", "lineHeight": 1.2, "letterSpacing": 0, "color": "#ffffff" }
+      ]
+    }
+  ]
+}

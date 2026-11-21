@@ -17,6 +17,8 @@ export interface ElementHandlers {
   onDragMove: (el: DesignElement, e: Konva.KonvaEventObject<DragEvent>) => void;
   onDragEnd: (el: DesignElement) => void;
   onDoubleClick: (el: DesignElement) => void;
+  /** Pointer entered (el) or left (null) an element. */
+  onHover: (el: DesignElement | null, e?: Konva.KonvaEventObject<MouseEvent>) => void;
   onMeasure: (id: string, height: number) => void;
   registerNode: (id: string, node: Konva.Group | null) => void;
 }
@@ -181,6 +183,8 @@ export const ElementNode = memo(function ElementNode({ el, image, handlers, edit
       onDragStart={handlers ? (e) => handlers.onDragStart(el, e) : undefined}
       onDragMove={handlers ? (e) => handlers.onDragMove(el, e) : undefined}
       onDragEnd={handlers ? () => handlers.onDragEnd(el) : undefined}
+      onMouseEnter={handlers ? (e) => handlers.onHover(el, e) : undefined}
+      onMouseLeave={handlers ? (e) => handlers.onHover(null, e) : undefined}
       onDblClick={handlers ? () => handlers.onDoubleClick(el) : undefined}
       onDblTap={handlers ? () => handlers.onDoubleClick(el) : undefined}
     >

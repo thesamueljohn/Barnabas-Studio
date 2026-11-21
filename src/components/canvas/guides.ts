@@ -17,17 +17,22 @@ export class GuideOverlay {
   private labelText = new Konva.Text({ fontSize: 11, fontFamily: "Inter, system-ui, sans-serif", fill: "#fff", padding: 5 });
   private marquee = new Konva.Rect({ visible: false, fill: "rgba(47,111,94,0.12)", stroke: "#2f6f5e", strokeWidth: 1, strokeScaleEnabled: false, listening: false });
 
+  private hover = new Konva.Rect({ visible: false, stroke: "#2f6f5e", strokeWidth: 1.5, strokeScaleEnabled: false, opacity: 0.6, listening: false, name: "hover-outline" });
+
   constructor(private layer: Konva.Layer) {
     this.label.add(new Konva.Tag({ fill: LABEL_BG, cornerRadius: 4 }));
     this.label.add(this.labelText);
     this.group.add(this.label);
     layer.add(this.group);
     layer.add(this.marquee);
+    layer.add(this.hover);
+    this.publish([]); // the attribute exists from the start, so tests can find the container before any guide is drawn
   }
 
   destroy() {
     this.group.destroy();
     this.marquee.destroy();
+    this.hover.destroy();
   }
 
   private line(i: number): Konva.Line {
@@ -104,6 +109,23 @@ export class GuideOverlay {
     for (const t of this.texts) t.visible(false);
     this.label.visible(false);
     this.layer.batchDraw();
+  }
+
+  /** Light outline on the element under the pointer (in its own rotated frame). `dashed` marks locked elements. */
+  showHover(el: { id: string; x: number; y: number; width: number; height: number; rotation: number }, dashed: boolean) {
+    this.hover.setAttrs({ x: el.x, y: el.y, width: el.width, height: el.height, rotation: el.rotation, dash: dashed ? [6, 4] : [], visible: true });
+    const c = this.layer.getStage()?.container();
+    if (c) c.dataset.hover = el.id;
+    this.layer.batchDraw();
+  }
+
+  hideHover() {
+    const c = this.layer.getStage()?.container();
+    if (c && c.dataset.hover) delete c.dataset.hover;
+    if (this.hover.visible()) {
+      this.hover.visible(false);
+      this.layer.batchDraw();
+    }
   }
 
   showMarquee(box: Box) {

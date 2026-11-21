@@ -148,5 +148,28 @@ Audit first: all data was already local (IndexedDB), fonts self-hosted, export a
 - Offline use was tested in Chromium only, with the server killed; not on Safari, Firefox or mobile browsers, and not as an installed app.
 - Tabs open during a deploy can request files of the previous build; Next recovers by reloading.
 
-## Remaining phases (not started)
-7–8. UX polish and the full regression suite
+## Phase 7 — UX refinements (this milestone)
+Audit first: shortcuts dialog, context menu, zoom readout, image-processing states, skeletons, empty states, and accessible tooltips (hover and keyboard focus) were already in place and were left alone. Added only what was missing:
+- **Hover outline and cursors**: an unselected element under the pointer gets a light outline (dashed when locked), with a move cursor, or not-allowed for locked elements. No outline while dragging, typing, cropping, or over what is already selected. The outline is drawn imperatively like the guides.
+- **Drop indicator**: dragging files or panel items over the page outlines the page with "Drop to add to this page" and clears on leave or drop.
+- **Undo/redo feedback**: a brief "Undone" / "Redone" toast with a one-click way back; ordinary edits stay silent (they are told apart from undo/redo by which document state results).
+- **Save problems**: a failed autosave shows one persistent toast with the reason and **Try again**, and a short "Saved again" when it recovers. A new `retrySave` re-writes the current document.
+- **Zoom**: Ctrl/Cmd + `=`, `-`, `1` (and the existing `0`) with preset steps; the percentage is now a button to jump to 100%; all appear in the `?` reference.
+- **Handles and thumbnails**: slightly larger transform handles; page thumbnails pulse until drawn.
+
+### Limits
+- Undo/redo toasts don't say *what* was undone (history entries have no labels).
+- Handles are larger but there are no touch-specific gestures.
+
+## Phase 8 — regression protection (this milestone)
+Coverage against the brief's list, all executed:
+- **Keyboard**: copy/paste/cut/duplicate, Alt+drag, Shift+click, Ctrl+click cycling, undo/redo, nudging, typing protection (`shortcuts.spec`, `keyboard.spec`, `typography.spec`, `shortcuts.test`).
+- **Canvas**: snapping and guides incl. at 3 zoom levels and after keyboard zoom, marquee/multi-select, group resize, zoom coordinates, layer order (`editor.spec`, `precision.spec`, `polish.spec`, `snapping.test`, `geometry.test`).
+- **Images**: upload, crop, masks/frames, background removal incl. restore and transparent export, offline (`editor.spec`, `images.spec`, `background.spec`).
+- **Persistence**: save/reload, asset restoration, **undo/redo exactness** (a 19-step mixed session undone to the start and redone to the end, state compared exactly), and **documents from earlier versions** (a frozen Phase 2 fixture is validated, round-tripped, opened in the editor, edited, saved and exported; its deleted image stays a placeholder layer) (`regression.test`, `polish.spec`, `tests/fixtures`).
+- **Offline**: a production build whose server is killed (`offline.spec`).
+
+Known flakiness: when the whole browser suite runs against a dev server, a few tests occasionally time out on a cold compile or under load, and pass when re-run alone. Running against a production build is steadier. The disk running full once caused a burst of unrelated failures (`ENOSPC`); Playwright traces are now off to reduce writes.
+
+## Remaining ideas (not scheduled)
+Labelled undo history, touch gestures, snapping while resizing rotated elements, nested groups, per-word font size, WebGPU background removal, a second higher-quality segmentation model.
