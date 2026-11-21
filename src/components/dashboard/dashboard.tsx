@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProjects, useThumbnails } from "@/hooks/use-projects";
 import type { ProjectKind } from "@/lib/document/schema";
+import { OfflineStatus } from "@/components/pwa/offline-status";
 import { NewDesignSection } from "./new-design";
 import { ProjectCard } from "./project-card";
 
@@ -34,7 +35,8 @@ export function Dashboard() {
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Barnabas Studio</h1>
           <p className="text-sm text-muted-foreground">Design once. Create endlessly.</p>
         </div>
-        <nav aria-label="Library" className="flex gap-2">
+        <nav aria-label="Library" className="flex items-center gap-2">
+          <OfflineStatus />
           <Link href="/templates" className={buttonVariants({ variant: "outline" })}>
             <LayoutTemplate /> Templates
           </Link>

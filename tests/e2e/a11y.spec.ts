@@ -9,6 +9,7 @@ async function audit(page: Page, label: string) {
 }
 
 test("dashboard, templates and brand pages", async ({ page }) => {
+  test.setTimeout(120_000); // the first pages compile on demand against a dev server
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Barnabas Studio" })).toBeVisible();
   await audit(page, "dashboard");

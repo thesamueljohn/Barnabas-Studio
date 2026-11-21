@@ -6,6 +6,7 @@ import { ArrowLeft, Check, FileWarning, Loader2, SearchX, TriangleAlert } from "
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useRouteId } from "@/components/pwa/use-route-id";
 import { useVariations } from "@/hooks/use-variations";
 import { renameJob, syncVariables } from "@/lib/bulk/job";
 import { useBulkJob } from "@/lib/bulk/store";
@@ -86,7 +87,8 @@ function JobName({ name }: { name: string }) {
   );
 }
 
-export function BulkJobPage({ id }: { id: string }) {
+export function BulkJobPage({ id: routeId }: { id: string }) {
+  const id = useRouteId(routeId, "bulk");
   const open = useBulkJob((s) => s.open);
   const close = useBulkJob((s) => s.close);
   const load = useBulkJob((s) => s.load);

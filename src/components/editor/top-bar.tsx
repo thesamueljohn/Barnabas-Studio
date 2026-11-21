@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { renameProject } from "@/lib/editor/commands/project";
 import { useEditor, useEditorStore } from "./editor-context";
 import { ExportDialog } from "./export-dialog";
+import { OfflineStatus } from "@/components/pwa/offline-status";
 import { IconAction } from "./icon-action";
 import { SaveTemplateDialog } from "./save-template-dialog";
 
@@ -203,6 +204,7 @@ export function TopBar() {
       <IconAction label="Keyboard shortcuts" shortcut="?" onClick={() => store.getState().setShortcutsOpen(true)}>
         <Keyboard />
       </IconAction>
+      <OfflineStatus />
       <SnapControls />
       <ZoomControls />
       <SaveTemplateDialog />

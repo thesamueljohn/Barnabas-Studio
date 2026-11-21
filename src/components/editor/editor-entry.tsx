@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useRouteId } from "@/components/pwa/use-route-id";
 
 export function EditorSkeleton() {
   return (
@@ -23,5 +24,5 @@ const EditorLoader = dynamic(() => import("./editor-loader").then((m) => m.Edito
 });
 
 export function EditorEntry({ id }: { id: string }) {
-  return <EditorLoader id={id} />;
+  return <EditorLoader id={useRouteId(id, "design")} />;
 }

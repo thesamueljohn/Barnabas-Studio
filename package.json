@@ -13,7 +13,8 @@
     "vendor:ort": "node scripts/vendor-ort.mjs",
     "postinstall": "node scripts/vendor-ort.mjs",
     "predev": "node scripts/vendor-ort.mjs",
-    "prebuild": "node scripts/vendor-ort.mjs"
+    "prebuild": "node scripts/vendor-ort.mjs",
+    "postbuild": "node scripts/build-sw.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

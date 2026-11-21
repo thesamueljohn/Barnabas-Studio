@@ -56,7 +56,7 @@ Status legend: ✅ fully implemented and verified · 🟡 partially implemented 
 | Text: font, size, weight, spacing, align, colour, shadow, auto-height | ✅ | `text-props.tsx` | e2e | |
 | **Partial text styling and highlight** | ⬜ → ✅ | `lib/text/` (runs, layout, dom), `rich-text.tsx`, `text-editor.tsx` | unit (runs, layout, DOM bridge, bulk placeholders) + e2e (style one word, export pixels, persist, undo, shortcuts) | done: bold, italic, underline, colour, highlight per word |
 | **Text overflow warnings** | 🟡 → ✅ | `lib/text/overflow.ts`, `text-props.tsx` | unit + e2e | inspector warning when a box runs past the page; bulk fit checks now understand styled text |
-| Offline-first (service worker, offline status) | ⬜ | — | | Phase 6 |
+| **Offline-first app shell (service worker), offline status, cache reset** | ⬜ → ✅ | `scripts/sw.template.js`, `build-sw.mjs`, `components/pwa/` | unit (the real worker source run against a faked environment: install, activate, cache-first, network-first, fallbacks, timeouts, what it leaves alone) + **e2e that kills the server** (reopen, edit, autosave, export, background removal, navigate, create, templates, not-found) | done; production builds only |
 | IndexedDB persistence, offline export | ✅ | repositories, `lib/export` | e2e | export needs no network |
 
 ## Phase 1 — shortcuts and pointer modifiers (this milestone)
@@ -132,6 +132,21 @@ Audit first. Already worked: inline editing (textarea), font family (10 bundled 
 - While editing, HTML line breaking and the canvas layout agree for normal text but can differ by a word on very narrow boxes or unbreakable strings; the canvas result is what exports.
 - Not done: text-on-path, per-word shadows, lists, hyperlinks, spell check (disabled in the editor).
 
+## Phase 6 — offline-first (this milestone)
+Audit first: all data was already local (IndexedDB), fonts self-hosted, export and the background-removal model local, so the only missing piece was the **app itself**: without a network, reloading the page failed. Findings that shaped the design: Next's App Router fetches server payloads for navigation and `/design/[id]` is rendered per id on the server, so a plain "cache the pages" worker can't open arbitrary project URLs.
+- **Service worker** (`public/sw.js`, generated at build time from `scripts/sw.template.js`, production only). Precaches every file of the build (`/_next/static`: scripts, styles, fonts) in a cache named after the build id, plus the home, templates, brand and bulk pages and two generic shells. Pages are **network-first** (4 s timeout), so online you always get the latest; offline `/design/<id>` and `/bulk/<id>` fall back to the shell, whose client code reads the real id from the address bar (`lib/pwa/route-id.ts`). A new build installs its own cache and the old one is deleted on activation, so stale code can't linger. It never touches POSTs, other origins, `/models`, `/vendor` (the app's own hash-checked cache handles those) or Next's RSC requests (when those fail the router falls back to a full navigation, which the worker serves).
+- **No effect in development**: the worker isn't registered, so dev never serves stale code (tested).
+- **Status and control**: a small indicator on the dashboard and editor top bar shows Offline / Works offline / Preparing, with a panel explaining app, background-removal-model and data status, and **Clear saved app copy** to recover from any stale state. Going offline/online shows a quiet toast. The page asks the browser for persistent storage.
+- **Installable**: `manifest.webmanifest` plus a neutral monogram icon (no brand artwork invented).
+- **Verified for real**: `tests/e2e/offline.spec.ts` starts a production server, uses the app online (create, style, cut out a background, which stores the model), then **kills the server** and cuts the network, and then reopens the design, edits it (autosaves), exports a PNG (checked pixel-wise), removes another background, moves between dashboard/design/templates/bulk/brand, creates a new design and uses a starter template, reloads, and sees "not found" for an unknown id.
+
+### What "offline" does and doesn't mean
+- **One online visit is required first** (and again after a new version is deployed, which is also when the old copy is replaced). There is no background sync or cloud copy: data lives in this browser only.
+- The background-removal model (≈19 MB) is only stored after its first use; the status panel says whether it is ready.
+- The worker waits at most 4 s for the network before using its copy, so a very slow connection may show the saved version.
+- Browsers can evict site data under storage pressure or when the user clears it; persistent storage is requested but not guaranteed (Safari is the strictest).
+- Offline use was tested in Chromium only, with the server killed; not on Safari, Firefox or mobile browsers, and not as an installed app.
+- Tabs open during a deploy can request files of the previous build; Next recovers by reloading.
+
 ## Remaining phases (not started)
-6. Offline-first (service worker, offline status, verified offline run)
 7–8. UX polish and the full regression suite
