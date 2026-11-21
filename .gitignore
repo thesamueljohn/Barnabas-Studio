@@ -43,3 +43,6 @@ next-env.d.ts
 # testing
 /test-results/
 /playwright-report/
+
+# vendored at install/dev/build time from node_modules (see scripts/vendor-ort.mjs)
+/public/vendor/ort/

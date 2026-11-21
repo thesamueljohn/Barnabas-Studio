@@ -9,7 +9,11 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "vendor:ort": "node scripts/vendor-ort.mjs",
+    "postinstall": "node scripts/vendor-ort.mjs",
+    "predev": "node scripts/vendor-ort.mjs",
+    "prebuild": "node scripts/vendor-ort.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -22,6 +26,7 @@
     "motion": "^14.14.0",
     "nanoid": "^6.0.2",
     "next": "16.4.6",
+    "onnxruntime-web": "^1.31.1",
     "papaparse": "^5.7.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",

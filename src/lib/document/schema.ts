@@ -90,6 +90,11 @@ export const imageElementSchema = z.object({
    * Non-destructive crop: the visible part of the source image as fractions (0..1) of its natural size.
    * The uploaded asset itself is never changed.
    */
+  /**
+   * Set when this picture is a background-removed copy: `originalAssetId` is the untouched upload, kept so the
+   * original can be restored and so removal can always be redone from the real pixels.
+   */
+  bgRemoved: z.object({ originalAssetId: z.string().min(1) }).optional(),
   crop: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), width: z.number().gt(0).max(1), height: z.number().gt(0).max(1) }).optional(),
   /** -1..1 */
   brightness: z.number().min(-1).max(1).optional(),

@@ -68,6 +68,23 @@ export const fillShapeWithImage =
       return els.map((e, k) => (k === i ? image : e));
     });
 
+/**
+ * Point an image at a different asset (background removal, restore, replace). Frame, crop, filters and
+ * position are untouched, which only works because processed copies keep the original's pixel size.
+ */
+export const swapImageAsset =
+  (pageId: string, id: string, assetId: string, bgRemoved: { originalAssetId: string } | null): Command =>
+  (project) =>
+    mapPageElements(project, pageId, (els) => {
+      const i = els.findIndex((e) => e.id === id);
+      const el = els[i];
+      if (!el || el.type !== "image" || el.locked) return els;
+      const next = { ...el, assetId };
+      if (bgRemoved) next.bgRemoved = bgRemoved;
+      else delete next.bgRemoved;
+      return els.map((e, k) => (k === i ? next : e));
+    });
+
 export const getPage = (project: Project, pageId: string): Page | undefined =>
   project.pages.find((p) => p.id === pageId);
 

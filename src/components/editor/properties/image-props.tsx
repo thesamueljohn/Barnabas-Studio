@@ -11,6 +11,7 @@ import type { ImageElement } from "@/lib/document/schema";
 import { patchSelection } from "@/lib/editor/actions";
 import { AssetGrid, UploadButton } from "../asset-grid";
 import { useEditorStore } from "../editor-context";
+import { BackgroundSection } from "./background-section";
 import { NumberField, Section, Segmented, SliderField } from "./fields";
 
 type FrameKind = "rect" | "rounded" | "circle" | "ellipse";
@@ -126,6 +127,8 @@ export function ImageSection({ element }: { element: ImageElement }) {
         )}
         <NumberField label="Corner radius" value={element.cornerRadius ?? 0} min={0} suffix="px" onCommit={(cornerRadius) => patch({ cornerRadius })} />
       </Section>
+
+      <BackgroundSection element={element} />
 
       <Section title="Filters">
         <SliderField label="Brightness" value={Math.round((element.brightness ?? 0) * 100)} min={-100} max={100} format={(n) => `${n}`} onChange={(n) => patch({ brightness: n / 100 }, "br")} />

@@ -16,6 +16,8 @@ interface AssetsState {
   /** Import files one by one; failures are reported per file and never block the rest. */
   addImages: (files: File[]) => Promise<AssetMeta[]>;
   addFont: (file: File) => Promise<void>;
+  /** Store an image the app produced itself (e.g. a background-removed copy). */
+  addGenerated: (meta: { name: string; width: number; height: number }, blob: Blob) => Promise<AssetMeta>;
   remove: (asset: AssetMeta) => Promise<void>;
 }
 
@@ -55,6 +57,12 @@ export const useAssets = create<AssetsState>((set, get) => ({
       }
     }
     return added;
+  },
+
+  addGenerated: async ({ name, width, height }, blob) => {
+    const asset = await getAssetRepository().add({ kind: "image", name, mime: blob.type || "image/png", size: blob.size, width, height }, blob);
+    set({ images: [asset, ...get().images] });
+    return asset;
   },
 
   addFont: async (file) => {

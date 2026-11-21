@@ -52,7 +52,7 @@ Status legend: ✅ fully implemented and verified · 🟡 partially implemented 
 | **Paste image from clipboard** | ⬜ → ✅ | `use-editor-shortcuts.ts`, `images-import.ts` | e2e (synthetic paste event; not tested with the real OS clipboard) | done; also drag-and-drop of files from the desktop onto the canvas |
 | **Non-destructive crop with frame resize, reset, restore original** | 🟡 → ✅ | schema `crop`, `imageFit.ts` | unit + e2e | done; the asset is never modified |
 | **Image frames / masks (rect, rounded, circle, ellipse) + drop-to-fill** | ⬜ → ✅ | schema `frame`, `fillShapeWithImage`, `placeImage` | unit + e2e (drag onto frame, click-to-fill, inspector fill, circle export has transparent corners) | done |
-| Background removal | ⬜ | — | | Phase 4 (model research first) |
+| **Background removal (offline, on-device)** | ⬜ → ✅ | `lib/bgremoval/`, `background-section.tsx`, `public/models` | unit (maths, hashes, asset swap) + e2e with the real model (transparent result, export, undo, restore, cancel, offline with network blocked, failed download, corrupt file, no-Worker fallback) | done; see `BACKGROUND_REMOVAL.md` for model, licences and limits. WebGPU not used |
 | Text: font, size, weight, spacing, align, colour, shadow, auto-height | ✅ | `text-props.tsx` | e2e | |
 | Partial text styling, highlight | ⬜ | — | | Phase 5 (needs rich-text representation) |
 | Text overflow warnings | 🟡 | `lib/bulk/fit.ts` | unit | only in bulk today; Phase 5 |
@@ -103,8 +103,19 @@ Audit first: upload (picker, uploads-panel drop), content sniffing, SVG sanitisi
 - Image frames clip with an ellipse/rounded rect; there is no custom-shape (star, heart, …) mask yet.
 - Not tested: the real OS clipboard and real file drags from the desktop (both simulated with synthetic events).
 
+## Phase 4 — offline background removal (this milestone)
+Full write-up: `BACKGROUND_REMOVAL.md` (options evaluated, licences, pipeline, limits).
+- **Chosen:** U²-Net *u2netp* (ONNX, Apache-2.0 repo; weight-licence caveat documented) on ONNX Runtime Web (MIT), WASM, in a Web Worker. **Rejected:** `@imgly/background-removal` (copyleft/commercial licence), RMBG (non-commercial weights).
+- Model and runtime are served from this app's origin, hash-verified, stored in the Cache API and passed to the worker as bytes, so a run after first use makes no network request.
+- Result is a new transparent PNG asset; the element keeps `bgRemoved.originalAssetId`, the upload is never modified, undo/redo works, export keeps transparency, Restore original swaps back.
+- UI: progress with a first-use download notice, Cancel, before/after slider, "almost nothing kept/removed" warning, clear errors that change nothing.
+
+### Limits
+- Small model: soft edges, approximate hair/fine detail, one prominent subject only; verified by eye on three stock photos, not on a benchmark.
+- No WebGPU path. ≈19 MB first-use download; the app shell is not yet offline-reloadable (Phase 6).
+- The model file (4.6 MB) is committed under `public/models`; the engine (15 MB) is copied from `node_modules` at install/dev/build time and git-ignored.
+
 ## Remaining phases (not started)
-4. Offline background removal (model/licence research before code)
 5. Typography (rich text, highlight, overflow warnings)
 6. Offline-first (service worker, offline status, verified offline run)
 7–8. UX polish and the full regression suite

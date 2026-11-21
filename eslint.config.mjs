@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored third-party runtime (copied from node_modules by scripts/vendor-ort.mjs).
+    "public/vendor/**",
   ]),
 ]);
 
