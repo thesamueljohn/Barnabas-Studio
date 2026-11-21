@@ -11,6 +11,7 @@ import { snapAxisValue, snapMove, type SnapSettings } from "@/lib/canvas/snappin
 import { constrainAxis, hitStack, nextInStack, restrictSnap } from "@/lib/canvas/hit";
 import { cloneElements } from "@/lib/document/elements";
 import { expandToGroups } from "@/lib/editor/groups";
+import { isAspectLocked } from "@/lib/editor/aspect";
 import { insertCopiesBelow, removeElements, updateElements, updateElementsEach } from "@/lib/editor/commands/elements";
 import { DND_MIME, insertDescriptor, type InsertDescriptor } from "@/lib/editor/insert";
 import { getActivePage, selectActivePage, zoomOf } from "@/lib/editor/selectors";
@@ -455,6 +456,7 @@ export function CanvasStage() {
           <Transformer
             ref={trRef}
             flipEnabled={false}
+            keepRatio={allText || (selectedEls.length > 0 && selectedEls.every(isAspectLocked))}
             ignoreStroke
             rotateEnabled={!onlyLocked}
             resizeEnabled={!onlyLocked}

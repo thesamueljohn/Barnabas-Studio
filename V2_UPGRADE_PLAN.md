@@ -36,14 +36,18 @@ Status legend: ✅ fully implemented and verified · 🟡 partially implemented 
 | Double-click: image crop mode | ⬜ | — | — | Phase 3 (today cropping is zoom/pan/fit in the panel) |
 | Marquee selection | ✅ | `canvas-stage.tsx` | e2e | now group-aware |
 | Snapping (centre, edges, margins, elements, equal spacing) | ✅ | `lib/canvas/snapping.ts` | unit + e2e | Phase 2 audit of rotated resize |
-| Snapping while resizing rotated elements | ⬜ | — | README known gap | Phase 2 |
-| Alignment (6 modes), position/size/rotation inspector | ✅ | `properties/` | e2e | Phase 2 |
-| Aspect-ratio lock | ⬜ | — | grep finds none | Phase 2 |
-| Distribute horizontally / vertically | ⬜ | — | grep finds none | Phase 2 |
+| Snapping while resizing rotated elements | ⬜ | — | README known gap | Not done: rotated elements resize freely (moving always snaps using rotated bounds). Documented limit |
+| Alignment (6 modes), position/size/rotation inspector | ✅ | `properties/` | e2e | Phase 2: locked elements are now skipped, positions rounded to 2 dp |
+| Snapping at other zoom levels | ✅ | `snapping.ts`, `canvas-stage.tsx` | e2e at 3 zoom levels (this phase) | none |
+| **Aspect-ratio lock** | ⬜ → ✅ | `lib/editor/aspect.ts`, `position.tsx`, Transformer `keepRatio` | unit + e2e | done; per element, persisted; images default to locked |
+| **Distribute horizontally / vertically** | ⬜ → ✅ | `commands/elements.ts` | unit + e2e | done (3+ unlocked, rotated bounds) |
 | Layers: order, lock, hide | ✅ | `layers-panel.tsx` | e2e | |
-| Layer rename | ⬜ | — | | Phase 2 |
-| Context menu | ⬜ | — | | Phase 2 (commands are ready for it) |
-| Copy / paste style | ⬜ | — | | Phase 2 |
+| **Layer rename** | ⬜ → ✅ | `layers-panel.tsx`, `layerName` | unit + e2e | done; persists |
+| **Locked elements protected** | 🟡 → ✅ | `actions.ts` `patchSelection`, align, distribute | unit + e2e | inspector edits, align and distribute used to move locked elements; fixed |
+| Group indicators in Layers | ⬜ → ✅ | `layers-panel.tsx` | e2e | icon on grouped rows |
+| Group resize keeps relative layout | ❔ → ✅ | Transformer | e2e (drag corner, check scale of members) | verified |
+| **Context menu** | ⬜ → ✅ | `context-menu.tsx`, `lib/editor/menu.ts` | unit (menu model) + e2e | done; only applicable items, keyboard operable |
+| **Copy / paste style** | ⬜ → ✅ | `lib/editor/style.ts` | unit + e2e | done (same element type only) |
 | Image upload (file picker, drag-drop), reuse, replace | ✅ | `uploads-panel.tsx`, `lib/assets` | e2e | |
 | Paste image from clipboard | ⬜ | — | grep finds none | Phase 3 |
 | Non-destructive crop with frame resize | 🟡 | `imageFit.ts`, `image-props.tsx` | unit | Phase 3 |
@@ -71,8 +75,19 @@ Implemented only what was missing or defective; no existing working code was rep
 - Cut skips locked elements. Group needs two or more unlocked elements. Groups cannot be nested (grouping merges any group it touches).
 - Mac keys are implemented (Cmd is treated like Ctrl) and unit-tested at the matcher level; they were not run on a Mac.
 
+## Phase 2 — precision editing (this milestone)
+Audit first: selection, marquee, snapping, align, inspector and layer order already worked and were left alone. Gaps found and fixed:
+- Locked elements could still be moved by the inspector, Align and (new) Distribute: all now skip them (`patchSelection` lets only a change to `locked` through).
+- New: distribute, per-element aspect lock, layer rename, copy/paste style, right-click menu, group markers in Layers.
+- The context menu is generated from the same command registry as shortcuts/buttons (`lib/editor/menu.ts`), so nothing is menu-only.
+
+### Behaviour notes and limits
+- Aspect lock: corner-dragging a shape is now free unless it is locked (images stay proportional; hold Shift to toggle). Text keeps scaling proportionally from corners as before.
+- Copy style copies visual properties only (colours, fonts, borders, filters, opacity), never position, size or content, and pastes only onto the same element type.
+- Layers panel selects a single element even if grouped (that is how you reach one member without double-clicking on the canvas).
+- Not done: snapping while resizing rotated elements; nested groups; alignment shortcuts.
+
 ## Remaining phases (not started)
-2. Precision editing (context menu, distribute, aspect lock, layer rename, rotated-resize snapping, group-aware Layers panel)
 3. Image editing (crop mode, frames/masks, clipboard paste)
 4. Offline background removal (model/licence research before code)
 5. Typography (rich text, highlight, overflow warnings)

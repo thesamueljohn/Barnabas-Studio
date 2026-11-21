@@ -1,6 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import type { DesignElement, Project } from "@/lib/document/schema";
 import type { ProjectRepository } from "@/lib/persistence/repository";
+import type { ElementStyle } from "./style";
 import { reconcileActivePage } from "./commands/pages";
 import type { Command } from "./commands/project";
 import { emptyHistory, pushHistory, redoHistory, undoHistory, type History } from "./history";
@@ -42,6 +43,9 @@ export interface EditorState {
   clipboard: DesignElement[];
   /** Group whose members can currently be picked individually (set by double-click). UI-only. */
   enteredGroupId: string | null;
+  /** Style captured by "Copy style" (UI-only). */
+  styleClipboard: ElementStyle | null;
+  setStyleClipboard: (style: ElementStyle | null) => void;
   shortcutsOpen: boolean;
   setEnteredGroup: (id: string | null) => void;
   setShortcutsOpen: (open: boolean) => void;
@@ -114,6 +118,8 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
       snap: { enabled: true, thresholdPx: 6, margin: 0 },
       clipboard: [],
       enteredGroupId: null,
+      styleClipboard: null,
+      setStyleClipboard: (styleClipboard) => set({ styleClipboard }),
       shortcutsOpen: false,
       setEnteredGroup: (enteredGroupId) => set({ enteredGroupId }),
       setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),

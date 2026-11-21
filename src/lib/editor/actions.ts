@@ -7,10 +7,13 @@ import {
   updateElements,
   type AlignMode,
   alignElements,
+  type ElementPatch,
   type LayerMove,
+  distributeElements,
 } from "./commands/elements";
 import { groupableIds, groupElements, ungroupElements } from "./groups";
 import { getActivePage, getSelectedElements } from "./selectors";
+import { extractStyle, stylePatch } from "./style";
 import type { EditorStore } from "./store";
 
 /** Add elements to the active page and select them. */
@@ -124,6 +127,10 @@ export function alignSelection(store: EditorStore, mode: AlignMode): void {
   );
 }
 
+/**
+ * Apply a patch to the selection. Locked elements are skipped unless the patch itself changes `locked`,
+ * so inspector fields can't quietly move or restyle something the user locked.
+ */
 export function patchSelection(
   store: EditorStore,
   patch: Parameters<typeof updateElements>[2],
@@ -131,5 +138,49 @@ export function patchSelection(
 ): void {
   const s = store.getState();
   if (!s.selectedIds.length) return;
-  s.dispatch(updateElements(s.activePageId, s.selectedIds, patch), coalesceKey ? { coalesceKey } : undefined);
+  const guarded: ElementPatch = (el) => {
+    const p = typeof patch === "function" ? patch(el) : patch;
+    return el.locked && !("locked" in p) ? {} : p;
+  };
+  s.dispatch(updateElements(s.activePageId, s.selectedIds, guarded), coalesceKey ? { coalesceKey } : undefined);
+}
+
+/** Lock everything selected, or unlock if it is all locked already. */
+export function toggleLockSelection(store: EditorStore): void {
+  const s = store.getState();
+  const targets = getSelectedElements(s);
+  if (targets.length === 0) return;
+  const lock = !targets.every((e) => e.locked);
+  s.dispatch(updateElements(s.activePageId, targets.map((e) => e.id), { locked: lock }));
+}
+
+export function copyStyle(store: EditorStore): boolean {
+  const s = store.getState();
+  const [first] = getSelectedElements(s);
+  if (!first) return false;
+  s.setStyleClipboard(extractStyle(first));
+  return true;
+}
+
+/** Apply the copied style to selected, unlocked elements of the same type. Returns how many changed. */
+export function pasteStyle(store: EditorStore): number {
+  const s = store.getState();
+  const style = s.styleClipboard;
+  if (!style) return 0;
+  const targets = getSelectedElements(s).filter((e) => !e.locked && e.type === style.type);
+  if (targets.length === 0) return 0;
+  s.dispatch(updateElements(s.activePageId, targets.map((e) => e.id), (el) => stylePatch(el, style) ?? {}));
+  return targets.length;
+}
+
+export function distributeSelection(store: EditorStore, axis: "h" | "v"): void {
+  const s = store.getState();
+  if (s.selectedIds.length >= 3) s.dispatch(distributeElements(s.activePageId, s.selectedIds, axis));
+}
+
+/** Empty name clears the custom name (the layer goes back to its default label). */
+export function renameLayer(store: EditorStore, id: string, name: string): void {
+  const s = store.getState();
+  const trimmed = name.trim().slice(0, 80);
+  s.dispatch(updateElements(s.activePageId, [id], { layerName: trimmed || undefined }));
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CanvasStage, STAGE_PAD } from "@/components/canvas/canvas-stage";
 import { MAX_ZOOM, MIN_ZOOM } from "@/lib/editor/store";
 import { useEditor, useEditorStore } from "./editor-context";
+import { ContextMenu } from "./context-menu";
 import { isTextEntry } from "./use-editor-shortcuts";
 
 export function Workspace() {
@@ -104,13 +105,31 @@ export function Workspace() {
     };
   }, []);
 
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const closeMenu = useCallback(() => {
+    setMenuAt(null);
+    // Return focus to the canvas so shortcuts keep working after the menu closes.
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+
   return (
-    <main ref={ref} aria-label="Canvas" className="relative flex-1 overflow-auto bg-pasteboard">
+    <main
+      ref={ref}
+      aria-label="Canvas"
+      tabIndex={-1}
+      className="relative flex-1 overflow-auto bg-pasteboard outline-none"
+      onContextMenu={(e) => {
+        if (isTextEntry(e.target)) return; // keep the native menu in the text editor
+        e.preventDefault();
+        setMenuAt({ x: e.clientX, y: e.clientY });
+      }}
+    >
       <div className="flex min-h-full min-w-full items-center justify-center">
         <div className="shrink-0">
           <CanvasStage />
         </div>
       </div>
+      {menuAt && <ContextMenu key={`${menuAt.x},${menuAt.y}`} at={menuAt} onClose={closeMenu} />}
     </main>
   );
 }

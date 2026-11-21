@@ -18,6 +18,10 @@ const baseElement = {
   hidden: z.boolean(),
   /** Elements sharing a groupId (within one page) select, move and transform together. Optional, so older documents need no migration. */
   groupId: z.string().min(1).optional(),
+  /** Custom name shown in the Layers panel (text layers otherwise show their text). */
+  layerName: z.string().max(80).optional(),
+  /** Keep the width:height ratio when resizing. Images default to locked when unset. */
+  lockAspect: z.boolean().optional(),
 };
 
 export const shadowSchema = z.object({

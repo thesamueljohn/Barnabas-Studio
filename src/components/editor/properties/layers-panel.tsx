@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, GripVertical, Image as ImageIcon, Lock, LockOpen, Minus, Shapes, Type } from "lucide-react";
+import { Eye, EyeOff, Group, GripVertical, Image as ImageIcon, Lock, LockOpen, Minus, Pencil, Shapes, Type } from "lucide-react";
+import { renameLayer } from "@/lib/editor/actions";
 import { moveLayerToIndex, updateElements } from "@/lib/editor/commands/elements";
 import { selectActivePage } from "@/lib/editor/selectors";
 import type { DesignElement } from "@/lib/document/schema";
@@ -11,6 +12,7 @@ import { useEditor, useEditorStore } from "../editor-context";
 const ICONS = { text: Type, shape: Shapes, line: Minus, image: ImageIcon } as const;
 
 function label(el: DesignElement): string {
+  if (el.layerName) return el.layerName;
   if (el.type === "text") return el.text.replace(/\s+/g, " ").trim().slice(0, 32) || "Text";
   return el.name;
 }
@@ -22,6 +24,7 @@ export function LayersPanel() {
   const selected = useEditor((s) => s.selectedIds);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   const rows = [...page.elements].reverse();
 
   if (rows.length === 0) {
@@ -69,6 +72,28 @@ export function LayersPanel() {
             )}
           >
             <GripVertical className="size-3.5 shrink-0 cursor-grab text-muted-foreground" aria-hidden />
+            {renamingId === el.id ? (
+              <input
+                autoFocus
+                aria-label={`Name of layer ${label(el)}`}
+                defaultValue={el.layerName ?? (el.type === "text" ? "" : el.name)}
+                placeholder={el.type === "text" ? "Layer name" : undefined}
+                maxLength={80}
+                onFocus={(e) => e.currentTarget.select()}
+                onBlur={(e) => {
+                  renameLayer(store, el.id, e.currentTarget.value);
+                  setRenamingId(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                  if (e.key === "Escape") {
+                    e.currentTarget.value = el.layerName ?? "";
+                    setRenamingId(null);
+                  }
+                }}
+                className="h-7 min-w-0 flex-1 rounded-md border border-input bg-card px-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              />
+            ) : (
             <button
               type="button"
               aria-label={`Select layer ${label(el)}`}
@@ -80,7 +105,17 @@ export function LayersPanel() {
               className="flex min-w-0 flex-1 items-center gap-2 rounded text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="truncate">{label(el)}</span>
+              <span className="truncate" onDoubleClick={() => setRenamingId(el.id)}>{label(el)}</span>
+              {el.groupId && <Group className="size-3.5 shrink-0 text-primary" aria-label="In a group" data-testid="layer-group-icon" />}
+            </button>
+            )}
+            <button
+              type="button"
+              aria-label={`Rename layer ${label(el)}`}
+              onClick={() => setRenamingId(el.id)}
+              className="flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+            >
+              <Pencil className="size-3.5" />
             </button>
             <button
               type="button"

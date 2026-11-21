@@ -1,5 +1,5 @@
 import {
-  alignSelection, copySelection, cutSelection, deleteSelection, duplicateSelection, escapeSelection, groupSelection,
+  alignSelection, copySelection, copyStyle, cutSelection, distributeSelection, pasteStyle, toggleLockSelection, deleteSelection, duplicateSelection, escapeSelection, groupSelection,
   nudgeSelection, pasteClipboard, reorderSelection, selectAll, ungroupSelection,
 } from "./actions";
 import type { EditorStore } from "./store";
@@ -66,16 +66,22 @@ export const COMMANDS: readonly EditorCommand[] = [
     { id: `nudge${name}`, label: `Nudge ${name.toLowerCase()} 1 px`, group: "Move" as const, chords: [{ keys: [`arrow${name.toLowerCase()}`], shift: false }], repeat: true, run: nudge(dx, dy, false) },
     { id: `nudge${name}Big`, label: `Nudge ${name.toLowerCase()} 10 px`, group: "Move" as const, chords: [{ keys: [`arrow${name.toLowerCase()}`], shift: true }], repeat: true, run: nudge(dx, dy, true) },
   ]),
+  // Commands without a key binding: still registered so menus and buttons share one entry point.
+  { id: "lock", label: "Lock / unlock", group: "Arrange", chords: [], run: toggleLockSelection },
+  { id: "copyStyle", label: "Copy style", group: "Edit", chords: [], run: (s) => void copyStyle(s) },
+  { id: "pasteStyle", label: "Paste style", group: "Edit", chords: [], run: (s) => void pasteStyle(s) },
+  { id: "distributeH", label: "Distribute horizontally", group: "Arrange", chords: [], run: (s) => distributeSelection(s, "h") },
+  { id: "distributeV", label: "Distribute vertically", group: "Arrange", chords: [], run: (s) => distributeSelection(s, "v") },
+  ...(["left", "center", "right", "top", "middle", "bottom"] as const).map((mode) => ({
+    id: `align-${mode}`,
+    label: `Align ${mode}`,
+    group: "Arrange" as const,
+    chords: [] as readonly Chord[],
+    run: (s: EditorStore) => alignSelection(s, mode),
+  })),
   { id: "fit", label: "Fit to screen", group: "View", chords: [{ keys: ["0"], mod: true }], run: (s) => s.getState().fitToScreen() },
   { id: "help", label: "Keyboard shortcuts", group: "Help", chords: [{ keys: ["?"] }], display: ["?"], run: (s) => s.getState().setShortcutsOpen(!s.getState().shortcutsOpen) },
 ];
-
-// Alignment has no shortcuts yet but is a registered command so menus and toolbars share one entry point.
-export const ALIGN_COMMANDS = (["left", "center", "right", "top", "middle", "bottom"] as const).map((mode) => ({
-  id: `align-${mode}`,
-  label: `Align ${mode}`,
-  run: (s: EditorStore) => alignSelection(s, mode),
-}));
 
 export interface KeyLike {
   key: string;

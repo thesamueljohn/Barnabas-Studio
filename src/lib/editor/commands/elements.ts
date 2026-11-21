@@ -116,6 +116,38 @@ export const moveLayerToIndex = (pageId: string, id: string, index: number): Com
     return { ...page, elements: els };
   });
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Space three or more unlocked elements evenly along an axis ("h" = left to right, "v" = top to bottom).
+ * The outermost elements stay put; gaps between rotated bounds are made equal.
+ */
+export const distributeElements =
+  (pageId: string, ids: readonly string[], axis: "h" | "v"): Command =>
+  (project) => {
+    const page = getPage(project, pageId);
+    if (!page) return project;
+    const items = page.elements
+      .filter((e) => ids.includes(e.id) && !e.locked && !e.hidden)
+      .map((el) => ({ el, b: rotatedBounds(el) }));
+    if (items.length < 3) return project;
+    const pos = (b: Box) => (axis === "h" ? b.x : b.y);
+    const size = (b: Box) => (axis === "h" ? b.width : b.height);
+    items.sort((a, c) => pos(a.b) - pos(c.b));
+    const first = items[0]!;
+    const last = items[items.length - 1]!;
+    const span = pos(last.b) + size(last.b) - pos(first.b);
+    const gap = (span - items.reduce((sum, i) => sum + size(i.b), 0)) / (items.length - 1);
+    const patches = new Map<string, Partial<DesignElement>>();
+    let cursor = pos(first.b) + size(first.b) + gap;
+    for (const i of items.slice(1, -1)) {
+      const delta = cursor - pos(i.b);
+      if (Math.abs(delta) > 0.005) patches.set(i.el.id, axis === "h" ? { x: round2(i.el.x + delta) } : { y: round2(i.el.y + delta) });
+      cursor += size(i.b) + gap;
+    }
+    return patches.size ? updateElementsEach(pageId, patches)(project) : project;
+  };
+
 export type AlignMode = "left" | "center" | "right" | "top" | "middle" | "bottom";
 
 /** Align elements to the page, or to their shared bounding box. Uses rotated bounds. */
@@ -130,7 +162,8 @@ export const alignElements =
   (project) => {
     const page = getPage(project, pageId);
     if (!page) return project;
-    const targets = page.elements.filter((e) => ids.includes(e.id));
+    // Locked elements are never moved by alignment.
+    const targets = page.elements.filter((e) => ids.includes(e.id) && !e.locked);
     if (targets.length === 0) return project;
     const frame: Box =
       relativeTo === "selection" && targets.length > 1
@@ -148,7 +181,7 @@ export const alignElements =
       if (mode === "top") dy = frame.y - b.y;
       if (mode === "middle") dy = frame.y + frame.height / 2 - (b.y + b.height / 2);
       if (mode === "bottom") dy = frame.y + frame.height - (b.y + b.height);
-      if (dx || dy) patches.set(el.id, { x: el.x + dx, y: el.y + dy });
+      if (dx || dy) patches.set(el.id, { x: round2(el.x + dx), y: round2(el.y + dy) });
     }
     return patches.size ? updateElementsEach(pageId, patches)(project) : project;
   };

@@ -41,7 +41,7 @@ export function ShortcutsDialog() {
         </DialogHeader>
         <div className="grid gap-5 sm:grid-cols-2">
           {GROUPS.map((g) => {
-            const items = COMMANDS.filter((c) => c.group === g && !(g === "Move" && c.id.endsWith("Big")));
+            const items = COMMANDS.filter((c) => c.group === g && c.chords.length > 0 && !(g === "Move" && c.id.endsWith("Big")));
             if (items.length === 0) return null;
             return (
               <section key={g} aria-label={g}>
