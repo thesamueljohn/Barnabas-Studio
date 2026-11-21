@@ -4,15 +4,15 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { RAIL_ITEMS, type RailId } from "./left-rail";
 import { BackgroundsPanel } from "./panels/backgrounds-panel";
+import { BulkPanel } from "./panels/bulk-panel";
 import { BrandPanel } from "./panels/brand-panel";
 import { ElementsPanel } from "./panels/elements-panel";
 import { TemplatesPanel } from "./panels/templates-panel";
 import { TextPanel } from "./panels/text-panel";
 import { UploadsPanel } from "./panels/uploads-panel";
 
-const PLANNED: Record<"photos" | "bulk", { phase: string; body: string }> = {
+const PLANNED: Record<"photos", { phase: string; body: string }> = {
   photos: { phase: "After the MVP", body: "Stock photos need an external provider, so they aren’t part of the local-first MVP. Use Uploads for your own images." },
-  bulk: { phase: "Phase 4", body: "Generate many designs from a CSV and export them as a ZIP." },
 };
 
 export function LeftPanel({ id }: { id: RailId }) {
@@ -20,7 +20,9 @@ export function LeftPanel({ id }: { id: RailId }) {
   return (
     <aside aria-label={item.label} className="w-72 shrink-0 overflow-y-auto border-r bg-card p-4">
       <h2 className="font-heading text-lg font-semibold">{item.label}</h2>
-      {id === "templates" ? (
+      {id === "bulk" ? (
+        <div className="mt-3"><BulkPanel /></div>
+      ) : id === "templates" ? (
         <div className="mt-3"><TemplatesPanel /></div>
       ) : id === "brand" ? (
         <div className="mt-3"><BrandPanel /></div>

@@ -39,8 +39,20 @@ Not done (carry forward / by design):
 - One Brand Kit per browser; no import/export; no brand-locked "apply kit to whole design" action.
 - Pages can't yet be dragged between designs; page thumbnails are not cached across reloads.
 
-## Phase 4 — Bulk generation
-Variables (`{{name}}`), CSV/paste/JSON import (Papa Parse), column mapping, preview grid, per-variation editing, text-fit warnings, ZIP export (JSZip) with progress and error handling, carousel batches.
+## Phase 4 — Bulk generation ✅ (with gaps listed below)
+- [x] `{{variables}}` found in text layers; pure fill; Bulk Create panel in the editor to add placeholders and start a job
+- [x] Papa Parse import (paste / file / JSON), limits, warnings, header cleaning, CSV template; auto column mapping + manual mapping; file-name column
+- [x] Text-fit rules from real Konva measurements (off-page, overlap, growth hint), shown per variation and in export
+- [x] Persisted bulk jobs (Dexie v4 `bulkJobs`, Zod-validated): rows, mapping, per-variation edits, skips; `/bulk` list and `/bulk/[id]`
+- [x] Preview grid (paginated, attention filter), per-variation edit dialog, skip/reset, open as a design
+- [x] ZIP export with progress, cancel, per-row failure reporting; carousel batches as a folder per row
+- [x] Tests: unit (variables, parsing, mapping, fit rules, generation, job commands, names, repository, export incl. failure/cancel) and e2e (full flow with edit/skip/export ZIP contents, reload persistence, JSON + unmapped, no variables, carousel batch, deleted template)
+
+Not done (carry forward / by design):
+- Image variables (`variable` on image layers exists in the schema but nothing uses it yet); no per-row font/colour changes.
+- No automatic "shrink text to fit"; fit is reported, and fixed by editing text or the template.
+- ZIP is assembled in memory; no streaming for very large batches. Cancel works between designs, not mid-render.
+- Job doesn't snapshot the template: deleting the design strands the job (reported clearly).
 
 ## Phase 5 — Refinement
 Accessibility, performance profiling, remaining test requirements, docs, production build.

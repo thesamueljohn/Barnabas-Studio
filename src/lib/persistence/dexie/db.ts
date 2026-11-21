@@ -37,11 +37,23 @@ export interface BrandKitRow {
   doc: unknown;
 }
 
+export interface BulkJobRow {
+  id: string;
+  name: string;
+  updatedAt: number;
+  createdAt: number;
+  sourceProjectId: string;
+  rowCount: number;
+  /** Validated through parseBulkJob on read. */
+  doc: unknown;
+}
+
 export class StudioDB extends Dexie {
   projects!: EntityTable<ProjectRow, "id">;
   assets!: EntityTable<AssetRow, "id">;
   thumbnails!: EntityTable<ThumbnailRow, "id">;
   brandKits!: EntityTable<BrandKitRow, "id">;
+  bulkJobs!: EntityTable<BulkJobRow, "id">;
 
   constructor(name = "barnabas-studio") {
     super(name);
@@ -61,6 +73,14 @@ export class StudioDB extends Dexie {
       assets: "id, kind, createdAt",
       thumbnails: "id",
       brandKits: "id",
+    });
+    // v4 (Phase 4): bulk generation jobs.
+    this.version(4).stores({
+      projects: "id, kind, updatedAt, name",
+      assets: "id, kind, createdAt",
+      thumbnails: "id",
+      brandKits: "id",
+      bulkJobs: "id, updatedAt",
     });
   }
 }

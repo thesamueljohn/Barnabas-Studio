@@ -19,6 +19,7 @@
 - **Pages** are changed with the pure commands in `lib/editor/commands/pages.ts` (insert/duplicate/delete/move). `activePageId` is reconciled by the store after every dispatch/undo/redo, so never leave it dangling. Commands never mutate pages, so page object identity means "unchanged" (page thumbnails rely on it).
 - **Templates** (`lib/templates/`): starters are code (`starters.ts` via `builder.ts`), not data files; each `build()` returns fresh ids. User templates are ordinary projects with `kind: "template"`. Always copy through `designFromTemplate` / `pagesFromTemplate` so a template is never edited in place. Starters use only bundled font labels and no images.
 - **Brand Kit** (`lib/brand/`): one validated document in the Dexie `brandKits` table, behind `BrandKitRepository`; read/write via the `useBrandKit` store and pure `commands.ts`. It starts empty on purpose: never seed it with invented TBC colours/logos. Logos are upload-library asset ids.
+- **Bulk** (`lib/bulk/`): text-only `{{variables}}`. `generateVariation` is pure (measuring is injected; `measure.ts` is the only Konva part). A job (`job.ts`, Dexie `bulkJobs`) references the template project by id; per-variation edits are `overrides` keyed by row id and never rewrite imported data. Export goes through `exportBulk`, which renders with the same `renderPageToBlob` as everything else.
 - Tests can observe canvas-drawn guides via `data-guides` on the Konva container.
 - Editor route is client-only (`next/dynamic` with `ssr:false` inside a Client Component).
 

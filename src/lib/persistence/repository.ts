@@ -1,3 +1,4 @@
+import type { BulkJob } from "@/lib/bulk/job";
 import type { BrandKit } from "@/lib/brand/schema";
 import type { Project, ProjectKind } from "@/lib/document/schema";
 
@@ -63,6 +64,24 @@ export interface AssetRepository {
   add(meta: Omit<AssetMeta, "id" | "createdAt">, blob: Blob): Promise<AssetMeta>;
   get(id: string): Promise<AssetRecord | null>;
   list(kind: AssetKind): Promise<AssetMeta[]>;
+  remove(id: string): Promise<void>;
+}
+
+export interface BulkJobListItem {
+  id: string;
+  name: string;
+  sourceProjectId: string;
+  rowCount: number;
+  updatedAt: number;
+  createdAt: number;
+}
+
+export interface BulkJobRepository {
+  create(job: BulkJob): Promise<BulkJob>;
+  /** Null if missing; throws BulkJobError if the stored job is unreadable. */
+  get(id: string): Promise<BulkJob | null>;
+  list(): Promise<BulkJobListItem[]>;
+  save(job: BulkJob): Promise<void>;
   remove(id: string): Promise<void>;
 }
 

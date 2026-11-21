@@ -1,14 +1,16 @@
 import { DexieAssetRepository, DexieThumbnailRepository } from "./dexie/assetRepo";
+import { DexieBulkJobRepository } from "./dexie/bulkJobRepo";
 import { DexieBrandKitRepository } from "./dexie/brandKitRepo";
 import { StudioDB } from "./dexie/db";
 import { DexieProjectRepository } from "./dexie/projectRepo";
-import type { AssetRepository, BrandKitRepository, ProjectRepository, ThumbnailRepository } from "./repository";
+import type { AssetRepository, BrandKitRepository, BulkJobRepository, ProjectRepository, ThumbnailRepository } from "./repository";
 
 interface Repos {
   projects: ProjectRepository;
   assets: AssetRepository;
   thumbnails: ThumbnailRepository;
   brandKits: BrandKitRepository;
+  bulkJobs: BulkJobRepository;
 }
 
 let repos: Repos | null = null;
@@ -22,6 +24,7 @@ function get(): Repos {
       assets: new DexieAssetRepository(db),
       thumbnails: new DexieThumbnailRepository(db),
       brandKits: new DexieBrandKitRepository(db),
+      bulkJobs: new DexieBulkJobRepository(db),
     };
   }
   return repos;
@@ -30,6 +33,7 @@ function get(): Repos {
 export const getProjectRepository = (): ProjectRepository => get().projects;
 export const getAssetRepository = (): AssetRepository => get().assets;
 export const getThumbnailRepository = (): ThumbnailRepository => get().thumbnails;
+export const getBulkJobRepository = (): BulkJobRepository => get().bulkJobs;
 export const getBrandKitRepository = (): BrandKitRepository => get().brandKits;
 
 export type { ProjectRepository, ProjectListItem, ProjectQuery, AssetRepository, AssetMeta, AssetRecord, AssetKind } from "./repository";

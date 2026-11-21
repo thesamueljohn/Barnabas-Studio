@@ -4,7 +4,7 @@
 
 A local-first, Canva-style design editor with bulk generation and export, built first for The Barnabas Commission (TBC). Everything runs in the browser and persists to IndexedDB; no accounts or API keys are needed.
 
-> **Status: Phase 3 of 5 (Templates, carousels, Brand Kit).** See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+> **Status: Phase 4 of 5 (Bulk generation).** See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 ## What works today
 
@@ -26,11 +26,20 @@ A local-first, Canva-style design editor with bulk generation and export, built 
 - **Save as template** (top bar) keeps a copy of the current design in *Your templates*; use its ⋯ menu for **Use as new design**. In the editor, the **Templates** panel adds same-size templates as new pages.
 - **Brand Kit** (`/brand`): your colours, heading/body fonts, logos and text styles, stored in this browser. It starts **empty**: no brand colours or logos are invented. Colours show as swatches beside every colour field and in the editor's Brand panel (apply to the selection, or to the page background when nothing is selected); text styles can be added as new text or applied to selected text; logos are placed with one click.
 
+**Bulk generation (Phase 4)** (`/bulk`)
+- Put placeholders such as `{{quote}}` and `{{author}}` in any text layer (editor → **Bulk Create** panel can add them), then **Create bulk job**. Works with single designs and multi-page carousels.
+- **Import** pasted CSV/TSV, a file, or JSON (array of objects) with Papa Parse; up to 500 rows, 5 MB; clear messages for empty/invalid data, ragged rows and truncation. A header-only **CSV template** can be downloaded.
+- **Column mapping** is guessed by name (case/punctuation-insensitive) and editable; unmapped variables are flagged. Optionally name exported files after a column.
+- **Preview grid** of every variation (paginated, drawn by the same renderer as export), with badges for text that doesn't fit and blank values; click one to edit its text (your data isn't changed), skip it, reset it, or **Open as a design** for full editing.
+- **Text-fit warnings** measure real text: *runs off the page* and *now overlaps a layer that was below it* are flagged as problems; growth of more than 15% is a hint.
+- **Export** all included variations to one ZIP (PNG/JPEG, 1–3×): numbered files, or one folder of pages per row for carousels. Progress, **Cancel** (nothing is downloaded), and per-row failures that don't stop the rest.
+- Jobs are saved in IndexedDB (rows, mapping, edits, skips) and reopen where you left off. The job references the template design, so changes to the design show up in the job.
+
 **Fonts** – the 10 bundled families (and the app's own UI fonts) are self-hosted from `src/lib/fonts/files/` (latin subset, SIL Open Font License; each folder includes its `LICENSE.txt`), so builds and exports never need Google to be reachable.
 
 ## Known limitations
 
-- **Not built yet from the brief:** group/ungroup, per-span rich text styling, text background highlight, "Resize design" and "Preview" in the top bar, Share. Bulk generation is Phase 4.
+- **Not built yet from the brief:** group/ungroup, per-span rich text styling, text background highlight, "Resize design" and "Preview" in the top bar, Share. Image variables, a Publishing Desk and cloud sync are not part of the MVP.
 - Text boxes auto-grow with their content, so nothing is silently clipped; explicit overflow warnings arrive with bulk generation.
 - Edge snapping while *resizing* applies to unrotated selections; rotated elements resize freely (moving always snaps using rotated bounds).
 - "Crop" is zoom + pan + fit inside the frame, not a free crop rectangle. SVGs are drawn as images (not recolourable).
@@ -39,6 +48,7 @@ A local-first, Canva-style design editor with bulk generation and export, built 
 - The editor's in-place text box is an HTML textarea, so line breaks while typing can differ by a pixel or two from the final canvas text.
 - **Templates:** the starters are generic compositions built from text, shapes and lines. The three quote layouts are *not* copies of any TBC graphic (no references were available), so they will need restyling to match once reference images are supplied. Templates can only be added to a design of exactly the same canvas size; use the gallery to start a new design at the template's size. There is no automatic resizing between sizes.
 - **Brand Kit:** one kit per browser; no import/export yet. A logo is an upload-library image, so deleting that upload makes the kit show "File removed". If the stored kit is unreadable, the page reports it and offers Retry rather than overwriting it.
+- **Bulk:** only *text* varies (no per-row images yet). Variable names are letters/digits/`_`/`-`. Very large batches at 3× can use a lot of memory because the ZIP is built in the browser; export in smaller batches if the tab slows. Editing a variation changes only the job, not your data file.
 - Data lives in this browser's IndexedDB; clearing site data deletes it. Stock "Photos" are not planned for the MVP.
 - The Publishing Desk (Postiz integration) is deliberately absent from the MVP.
 

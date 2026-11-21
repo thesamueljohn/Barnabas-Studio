@@ -38,6 +38,9 @@ export function Dashboard() {
           <Link href="/templates" className={buttonVariants({ variant: "outline" })}>
             <LayoutTemplate /> Templates
           </Link>
+          <Link href="/bulk" className={buttonVariants({ variant: "outline" })}>
+            <Boxes /> Bulk create
+          </Link>
           <Link href="/brand" className={buttonVariants({ variant: "outline" })}>
             <Palette /> Brand Kit
           </Link>
@@ -119,13 +122,6 @@ export function Dashboard() {
         </div>
       </section>
 
-      <section className="mt-14" aria-label="Upcoming features">
-        <EmptyState
-          icon={<Boxes className="size-5" />}
-          title="Recent bulk jobs"
-          body="Generate dozens of designs from a CSV. Arrives with Phase 4."
-        />
-      </section>
     </div>
   );
 }
