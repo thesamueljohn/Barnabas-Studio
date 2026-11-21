@@ -57,7 +57,7 @@ pnpm start        # http://localhost:3000
 Everything is client-side and offline-capable apart from loading the app itself: there are no servers, API keys or accounts. Deploy the build anywhere that can run Next.js.
 
 ## Shortcuts
-Ctrl+Z / Ctrl+Shift+Z undo/redo · Ctrl+C / V / D copy, paste, duplicate · Ctrl+A select all · Delete remove · arrows nudge (Shift ×10) · Ctrl+] / [ layer forward/back (add Shift for front/back) · Ctrl+0 fit to screen · Escape deselect.
+Press **?** in the editor for the full, generated list (or use the keyboard button in the top bar). Highlights: Ctrl/Cmd+C/X/V/D, Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y, Ctrl+G / Ctrl+Shift+G (group/ungroup), Ctrl+A, Delete, arrows (Shift ×10), Ctrl+] / [ for layer order. Mouse: Shift+click add/remove, Ctrl/Cmd+click pick underneath (click again to go deeper), Alt+drag duplicate, Shift+drag one axis, Space+drag pan, double-click to edit text or step into a group. Shortcuts never act while you are typing in a field. See `V2_UPGRADE_PLAN.md` for details and limits.
 
 ## Known limitations
 

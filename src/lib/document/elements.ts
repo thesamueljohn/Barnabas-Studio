@@ -130,5 +130,12 @@ export function createImageElement(
 
 /** Copy elements with fresh ids, shifted by (dx, dy). */
 export function cloneElements(elements: readonly DesignElement[], dx = 0, dy = 0): DesignElement[] {
-  return elements.map((el) => ({ ...structuredClone(el), id: newId(), x: el.x + dx, y: el.y + dy }));
+  // Copies of a group form a new group, never join the original.
+  const groups = new Map<string, string>();
+  const groupOf = (g: string) => groups.get(g) ?? (groups.set(g, newId()), groups.get(g)!);
+  return elements.map((el) => {
+    const copy = { ...structuredClone(el), id: newId(), x: el.x + dx, y: el.y + dy };
+    if (el.groupId) copy.groupId = groupOf(el.groupId);
+    return copy;
+  });
 }

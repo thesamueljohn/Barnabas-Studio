@@ -11,8 +11,8 @@ import type { DesignElement, ImageElement, TextElement } from "@/lib/document/sc
 /** Event handlers for the live editor. Stable identity (kept in a ref by the stage). */
 export interface ElementHandlers {
   onPointerDown: (el: DesignElement, e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void;
-  onDragStart: (el: DesignElement) => void;
-  onDragMove: (el: DesignElement) => void;
+  onDragStart: (el: DesignElement, e: Konva.KonvaEventObject<DragEvent>) => void;
+  onDragMove: (el: DesignElement, e: Konva.KonvaEventObject<DragEvent>) => void;
   onDragEnd: (el: DesignElement) => void;
   onDoubleClick: (el: DesignElement) => void;
   onMeasure: (id: string, height: number) => void;
@@ -168,8 +168,8 @@ export const ElementNode = memo(function ElementNode({ el, image, handlers, edit
       draggable={interactive && !el.locked}
       onMouseDown={handlers ? (e) => handlers.onPointerDown(el, e) : undefined}
       onTouchStart={handlers ? (e) => handlers.onPointerDown(el, e) : undefined}
-      onDragStart={handlers ? () => handlers.onDragStart(el) : undefined}
-      onDragMove={handlers ? () => handlers.onDragMove(el) : undefined}
+      onDragStart={handlers ? (e) => handlers.onDragStart(el, e) : undefined}
+      onDragMove={handlers ? (e) => handlers.onDragMove(el, e) : undefined}
       onDragEnd={handlers ? () => handlers.onDragEnd(el) : undefined}
       onDblClick={handlers ? () => handlers.onDoubleClick(el) : undefined}
       onDblTap={handlers ? () => handlers.onDoubleClick(el) : undefined}

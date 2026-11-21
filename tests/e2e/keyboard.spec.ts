@@ -15,8 +15,11 @@ test("the editor can be driven by keyboard alone: add, select via layers, nudge,
   // Nudge with arrows when focus is outside text fields (shift = 10px), then undo.
   await page.getByRole("main", { name: "Canvas" }).focus();
   await page.keyboard.press("Shift+ArrowRight");
+  await page.waitForTimeout(800); // longer than the history coalescing window, so these are separate undo steps
   await page.keyboard.press("ArrowRight");
   await expect(page.getByLabel("X", { exact: true })).toHaveValue("389");
+  await page.keyboard.press("Control+z");
+  await expect(page.getByLabel("X", { exact: true })).toHaveValue("388");
   await page.keyboard.press("Control+z");
   await expect(page.getByLabel("X", { exact: true })).toHaveValue("378");
 

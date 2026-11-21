@@ -1,3 +1,4 @@
+import { cloneElements } from "@/lib/document/elements";
 import { newId } from "@/lib/document/factories";
 import type { Page, Project } from "@/lib/document/schema";
 import type { Command } from "./project";
@@ -7,7 +8,7 @@ export function clonePage(page: Page): Page {
   return {
     ...structuredClone(page),
     id: newId(),
-    elements: page.elements.map((el) => ({ ...structuredClone(el), id: newId() })),
+    elements: cloneElements(page.elements),
   };
 }
 

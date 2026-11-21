@@ -8,7 +8,10 @@ import { useFontsVersion } from "@/hooks/use-fonts-ready";
 import { boxesIntersect, normalizeBox, rotatedBounds, unionBox, type Box } from "@/lib/canvas/geometry";
 import { ROTATION_SNAPS } from "@/lib/canvas/nodeConfig";
 import { snapAxisValue, snapMove, type SnapSettings } from "@/lib/canvas/snapping";
-import { removeElements, updateElements, updateElementsEach } from "@/lib/editor/commands/elements";
+import { constrainAxis, hitStack, nextInStack, restrictSnap } from "@/lib/canvas/hit";
+import { cloneElements } from "@/lib/document/elements";
+import { expandToGroups } from "@/lib/editor/groups";
+import { insertCopiesBelow, removeElements, updateElements, updateElementsEach } from "@/lib/editor/commands/elements";
 import { DND_MIME, insertDescriptor, type InsertDescriptor } from "@/lib/editor/insert";
 import { getActivePage, selectActivePage, zoomOf } from "@/lib/editor/selectors";
 import type { DesignElement, TextElement } from "@/lib/document/schema";
@@ -46,7 +49,9 @@ export function CanvasStage() {
   const trRef = useRef<Konva.Transformer>(null);
   const nodes = useRef(new Map<string, Konva.Group>());
   const guides = useRef<GuideOverlay | null>(null);
-  const drag = useRef<{ items: DragItem[]; others: Box[] } | null>(null);
+  const drag = useRef<{ items: DragItem[]; others: Box[]; axis: "x" | "y" | null; ghosts: Konva.Group[] } | null>(null);
+  const pickedUnderneath = useRef(false);
+  const pendingShiftRemove = useRef<string[] | null>(null);
   const resize = useRef<{ others: Box[]; moving: Box } | null>(null);
   const marquee = useRef<{ origin: { x: number; y: number }; additive: boolean; base: string[] } | null>(null);
   const measureQueue = useRef(new Map<string, number>());
@@ -91,30 +96,78 @@ export function CanvasStage() {
 
       onPointerDown: (el, e) => {
         const s = store.getState();
-        const additive = "shiftKey" in e.evt && (e.evt.shiftKey || e.evt.ctrlKey || e.evt.metaKey);
-        if (additive) {
+        const page = currentPage();
+        const evt = e.evt;
+        const shift = evt.shiftKey;
+        const mod = evt.ctrlKey || evt.metaKey;
+        pickedUnderneath.current = false;
+        pendingShiftRemove.current = null;
+        if (shift) {
+          // Shift+click adds/removes the element (its whole group, unless that group is being edited).
           if (el.locked) return;
-          s.select(s.selectedIds.includes(el.id) ? s.selectedIds.filter((id) => id !== el.id) : [...s.selectedIds.filter((id) => !currentPage().elements.find((x) => x.id === id)?.locked), el.id]);
-        } else if (!s.selectedIds.includes(el.id)) s.select([el.id]);
+          const unit = s.enteredGroupId && s.enteredGroupId === el.groupId ? [el.id] : expandToGroups(page, [el.id]);
+          const sel = new Set(s.selectedIds.filter((id) => !page.elements.find((x) => x.id === id)?.locked));
+          if (unit.every((id) => sel.has(id))) {
+            // Already selected: Shift+drag should move it, so removal waits for the button release (a click, not a drag).
+            pendingShiftRemove.current = unit;
+          } else {
+            for (const id of unit) sel.add(id);
+            s.select([...sel]);
+          }
+        } else if (mod) {
+          // Ctrl/Cmd+click picks what is underneath, one step deeper on every click (individual elements, never groups).
+          const p = e.target.getStage()?.getRelativePointerPosition();
+          const next = p ? nextInStack(hitStack(page.elements, p), s.selectedIds) : undefined;
+          pickedUnderneath.current = true;
+          s.select(next ? [next.id] : []);
+        } else if (!s.selectedIds.includes(el.id)) {
+          s.select(s.enteredGroupId && s.enteredGroupId === el.groupId ? [el.id] : expandToGroups(page, [el.id]));
+        }
       },
 
-      onDragStart: (el) => {
+      onDragStart: (el, e) => {
+        // A Ctrl/Cmd+click is a selection gesture only; don't also drag the object that was on top.
+        if (pickedUnderneath.current) {
+          nodes.current.get(el.id)?.stopDrag();
+          return;
+        }
+        pendingShiftRemove.current = null; // it was a drag, not a click
         const s = store.getState();
         const ids = new Set(s.selectedIds.includes(el.id) ? s.selectedIds : [el.id]);
-        const items = currentPage().elements.filter((e) => ids.has(e.id) && !e.locked).map((e) => ({ el: e, x: e.x, y: e.y }));
-        drag.current = { items, others: othersBoxes(ids) };
+        const items = currentPage().elements.filter((x) => ids.has(x.id) && !x.locked).map((x) => ({ el: x, x: x.x, y: x.y }));
+        // Alt+drag: leave visual copies behind (imperative, no React state); real copies are created once on drop.
+        const ghosts: Konva.Group[] = [];
+        if (e.evt.altKey) {
+          for (const i of items) {
+            const n = nodes.current.get(i.el.id);
+            const parent = n?.getParent();
+            if (!n || !parent) continue;
+            const g = n.clone({ id: "", draggable: false, listening: false, x: i.x, y: i.y });
+            parent.add(g);
+            g.zIndex(n.zIndex());
+            ghosts.push(g);
+          }
+        }
+        drag.current = { items, others: othersBoxes(ids), axis: null, ghosts };
       },
 
-      onDragMove: (el) => {
+      onDragMove: (el, e) => {
         const ctx = drag.current;
         const node = nodes.current.get(el.id);
         const lead = ctx?.items.find((i) => i.el.id === el.id);
         if (!ctx || !node || !lead) return;
-        const dx = node.x() - lead.x;
-        const dy = node.y() - lead.y;
+        let dx = node.x() - lead.x;
+        let dy = node.y() - lead.y;
+        // Shift+drag constrains to the dominant axis; releasing Shift frees it again.
+        if (e.evt.shiftKey) {
+          const c = constrainAxis(dx, dy, ctx.axis, 4 / zoomOf(store.getState()));
+          ctx.axis = c.axis;
+          dx = c.dx;
+          dy = c.dy;
+        } else ctx.axis = null;
         // Snap on the union of the rotated bounds of everything being dragged.
         const moving = unionBox(ctx.items.map((i) => rotatedBounds({ ...i.el, x: i.x + dx, y: i.y + dy })))!;
-        const snap = snapMove(moving, ctx.others, canvasSize(), snapSettings());
+        const snap = restrictSnap(snapMove(moving, ctx.others, canvasSize(), snapSettings()), ctx.axis);
         const fdx = dx + snap.dx;
         const fdy = dy + snap.dy;
         for (const i of ctx.items) nodes.current.get(i.el.id)?.position({ x: i.x + fdx, y: i.y + fdy });
@@ -127,17 +180,31 @@ export function CanvasStage() {
         drag.current = null;
         guides.current?.clear();
         if (!ctx) return;
+        for (const g of ctx.ghosts) g.destroy();
         const patches = new Map<string, Partial<DesignElement>>();
         for (const i of ctx.items) {
           const n = nodes.current.get(i.el.id);
           if (n) patches.set(i.el.id, { x: round2(n.x()), y: round2(n.y()) });
         }
         const s = store.getState();
-        s.dispatch(updateElementsEach(s.activePageId, patches));
+        const move = updateElementsEach(s.activePageId, patches);
+        const moved = ctx.items.some((i) => patches.get(i.el.id)?.x !== i.x || patches.get(i.el.id)?.y !== i.y);
+        if (ctx.ghosts.length > 0 && moved) {
+          // One undo step: copies appear where the originals were, originals land where they were dropped.
+          const copies = cloneElements(ctx.items.map((i) => i.el));
+          const pairs = ctx.items.map((i, k) => [i.el.id, copies[k]!] as const);
+          s.dispatch((project) => move(insertCopiesBelow(s.activePageId, pairs)(project)));
+        } else s.dispatch(move);
       },
 
       onDoubleClick: (el) => {
-        if (el.type === "text" && !el.locked) store.getState().setEditingText(el.id);
+        const s = store.getState();
+        // Double-clicking into a group lets its members be picked individually.
+        if (el.groupId && s.enteredGroupId !== el.groupId) {
+          s.setEnteredGroup(el.groupId);
+          s.select([el.id]);
+        }
+        if (el.type === "text" && !el.locked) s.setEditingText(el.id);
       },
 
       // Text height is derived from layout. Batch measurements into one silent (no-undo) update.
@@ -305,12 +372,22 @@ export function CanvasStage() {
       const box = normalizeBox(m.origin.x, m.origin.y, p.x, p.y);
       if (box.width < 3 && box.height < 3) return;
       guides.current?.showMarquee(box);
-      const hits = currentPage().elements
-        .filter((el) => !el.hidden && !el.locked && boxesIntersect(rotatedBounds(el), box))
-        .map((el) => el.id);
-      store.getState().select([...new Set([...m.base, ...hits])]);
+      const page = currentPage();
+      const hits = page.elements.filter((el) => !el.hidden && !el.locked && boxesIntersect(rotatedBounds(el), box)).map((el) => el.id);
+      const entered = store.getState().enteredGroupId;
+      // Touching part of a group selects all of it, unless that group is open for editing.
+      const unlocked = new Set(page.elements.filter((e) => !e.locked).map((e) => e.id));
+      const expanded = (entered ? hits : expandToGroups(page, hits)).filter((id) => unlocked.has(id));
+      store.getState().select([...new Set([...m.base, ...expanded])]);
     }
     function up() {
+      const remove = pendingShiftRemove.current;
+      pendingShiftRemove.current = null;
+      if (remove) {
+        const s = store.getState();
+        const gone = new Set(remove);
+        s.select(s.selectedIds.filter((id) => !gone.has(id)));
+      }
       if (marquee.current) {
         marquee.current = null;
         guides.current?.hideMarquee();

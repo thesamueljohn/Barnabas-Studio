@@ -9,6 +9,7 @@ import {
   alignElements,
   type LayerMove,
 } from "./commands/elements";
+import { groupableIds, groupElements, ungroupElements } from "./groups";
 import { getActivePage, getSelectedElements } from "./selectors";
 import type { EditorStore } from "./store";
 
@@ -32,6 +33,45 @@ export function duplicateSelection(store: EditorStore): void {
   const targets = getSelectedElements(s);
   if (targets.length === 0) return;
   addElements(store, cloneElements(targets, 24, 24));
+}
+
+/** Copy then delete in one undo step. Locked elements are neither copied nor removed. */
+export function cutSelection(store: EditorStore): void {
+  const s = store.getState();
+  const targets = getSelectedElements(s).filter((e) => !e.locked);
+  if (targets.length === 0) return;
+  s.setClipboard(structuredClone(targets));
+  s.dispatch(removeElements(s.activePageId, targets.map((e) => e.id)));
+}
+
+export function groupSelection(store: EditorStore): boolean {
+  const s = store.getState();
+  const ids = groupableIds(getSelectedElements(s));
+  if (ids.length < 2) return false;
+  s.dispatch(groupElements(s.activePageId, ids));
+  return true;
+}
+
+export function ungroupSelection(store: EditorStore): boolean {
+  const s = store.getState();
+  const before = s.project;
+  s.dispatch(ungroupElements(s.activePageId, s.selectedIds));
+  s.setEnteredGroup(null);
+  return store.getState().project !== before;
+}
+
+/** Escape: step out of group editing first, otherwise clear the selection. */
+export function escapeSelection(store: EditorStore): void {
+  const s = store.getState();
+  if (s.enteredGroupId) {
+    const page = getActivePage(s.project, s.activePageId);
+    const members = page.elements.filter((e) => e.groupId === s.enteredGroupId).map((e) => e.id);
+    s.setEnteredGroup(null);
+    s.select(members);
+    // select() above ran with the group already cleared, so the selection simply becomes the whole group.
+    return;
+  }
+  s.select([]);
 }
 
 export function copySelection(store: EditorStore): void {

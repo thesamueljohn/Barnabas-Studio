@@ -40,6 +40,11 @@ export interface EditorState {
   editingTextId: string | null;
   snap: SnapPrefs;
   clipboard: DesignElement[];
+  /** Group whose members can currently be picked individually (set by double-click). UI-only. */
+  enteredGroupId: string | null;
+  shortcutsOpen: boolean;
+  setEnteredGroup: (id: string | null) => void;
+  setShortcutsOpen: (open: boolean) => void;
   select: (ids: string[]) => void;
   setEditingText: (id: string | null) => void;
   setSnap: (patch: Partial<SnapPrefs>) => void;
@@ -108,7 +113,20 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
       editingTextId: null,
       snap: { enabled: true, thresholdPx: 6, margin: 0 },
       clipboard: [],
-      select: (ids) => set({ selectedIds: ids, editingTextId: null }),
+      enteredGroupId: null,
+      shortcutsOpen: false,
+      setEnteredGroup: (enteredGroupId) => set({ enteredGroupId }),
+      setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
+      select: (ids) => {
+        // Leave group editing as soon as the selection is no longer inside that group.
+        const entered = get().enteredGroupId;
+        let keep = entered;
+        if (entered) {
+          const page = get().project.pages.find((p) => p.id === get().activePageId);
+          keep = ids.length > 0 && ids.every((id) => page?.elements.find((e) => e.id === id)?.groupId === entered) ? entered : null;
+        }
+        set({ selectedIds: ids, editingTextId: null, enteredGroupId: keep });
+      },
       setEditingText: (id) => set({ editingTextId: id, selectedIds: id ? [id] : get().selectedIds }),
       setSnap: (patch) => set({ snap: { ...get().snap, ...patch } }),
       setClipboard: (clipboard) => set({ clipboard }),
@@ -164,7 +182,7 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
         });
         schedule();
       },
-      setActivePage: (activePageId) => set({ activePageId, selectedIds: [], editingTextId: null }),
+      setActivePage: (activePageId) => set({ activePageId, selectedIds: [], editingTextId: null, enteredGroupId: null }),
       flush: async () => {
         if (timer) {
           clearTimeout(timer);

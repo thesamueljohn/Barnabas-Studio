@@ -13,13 +13,15 @@ import {
   ChevronsUp,
   Copy,
   Eye,
+  Group,
+  Ungroup,
   EyeOff,
   Lock,
   LockOpen,
   Trash2,
 } from "lucide-react";
 import type { DesignElement } from "@/lib/document/schema";
-import { alignSelection, deleteSelection, duplicateSelection, patchSelection, reorderSelection } from "@/lib/editor/actions";
+import { alignSelection, deleteSelection, duplicateSelection, groupSelection, patchSelection, reorderSelection, ungroupSelection } from "@/lib/editor/actions";
 import { useEditorStore } from "../editor-context";
 import { IconAction } from "../icon-action";
 import { Section } from "./fields";
@@ -47,6 +49,8 @@ export function ArrangeSection({ elements }: { elements: DesignElement[] }) {
         <IconAction label="Bring to front" shortcut="Ctrl+Shift+]" onClick={() => reorderSelection(store, "front")}><ChevronsUp /></IconAction>
         <IconAction label="Send to back" shortcut="Ctrl+Shift+[" onClick={() => reorderSelection(store, "back")}><ChevronsDown /></IconAction>
         <span className="mx-1 w-px bg-border" />
+        <IconAction label="Group" shortcut="Ctrl+G" disabled={elements.filter((e) => !e.locked).length < 2} onClick={() => groupSelection(store)}><Group /></IconAction>
+        <IconAction label="Ungroup" shortcut="Ctrl+Shift+G" disabled={!elements.some((e) => e.groupId)} onClick={() => ungroupSelection(store)}><Ungroup /></IconAction>
         <IconAction label="Duplicate" shortcut="Ctrl+D" onClick={() => duplicateSelection(store)}><Copy /></IconAction>
         <IconAction label={locked ? "Unlock" : "Lock"} pressed={locked} onClick={() => patchSelection(store, { locked: !locked })}>{locked ? <Lock /> : <LockOpen />}</IconAction>
         <IconAction label={hidden ? "Show" : "Hide"} pressed={hidden} onClick={() => patchSelection(store, { hidden: !hidden })}>{hidden ? <EyeOff /> : <Eye />}</IconAction>

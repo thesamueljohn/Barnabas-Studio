@@ -16,6 +16,8 @@ const baseElement = {
   opacity: z.number().min(0).max(1),
   locked: z.boolean(),
   hidden: z.boolean(),
+  /** Elements sharing a groupId (within one page) select, move and transform together. Optional, so older documents need no migration. */
+  groupId: z.string().min(1).optional(),
 };
 
 export const shadowSchema = z.object({

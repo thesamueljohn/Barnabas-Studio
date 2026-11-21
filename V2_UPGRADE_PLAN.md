@@ -1,0 +1,80 @@
+# Barnabas Studio V2 — upgrade plan and audit
+
+Status legend: ✅ fully implemented and verified · 🟡 partially implemented · 🔴 implemented but broken · ⬜ not implemented · ❔ unable to verify.
+"Verified" means an automated test exercises it (unit = Vitest, e2e = Playwright), not merely that a control exists.
+
+**Baseline before this work** (commit `d96ca4d`): typecheck, lint and build clean; 150 unit tests; 45 e2e tests passing against a production server.
+
+## Architecture (as inspected)
+| Area | What exists |
+|---|---|
+| Canvas engine | react-konva. One renderer (`PageScene`/`ElementNode`) for editor, thumbnails and export. Stage handlers live in `components/canvas/canvas-stage.tsx`. |
+| Document | Zod schema (`lib/document/schema.ts`), `CURRENT_SCHEMA_VERSION = 1`; optional fields need no migration. |
+| State | Per-editor vanilla Zustand store; every change is a pure command through `dispatch` (history limit 100, coalescing, 800 ms autosave). |
+| Assets | Dexie `assets` table (images, fonts), content-sniffed, SVG sanitised, 25 MB cap, downscaled to 4096 px. |
+| Persistence | Dexie v4 behind repository interfaces (projects, assets, thumbnails, brand kit, bulk jobs). |
+| Offline | Everything runs client-side and fonts are self-hosted, but there is **no service worker**: the app shell itself needs the network on first load and after cache eviction. |
+
+## Feature audit
+| Feature | Status | Relevant files | Evidence | Required action |
+|---|---|---|---|---|
+| Copy / paste / duplicate / select all / delete | ✅ | `lib/editor/actions.ts` | e2e `keyboard: delete, duplicate, copy/paste, nudge` | none |
+| Undo / redo (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y) | ✅ | `store.ts`, `history.ts` | unit `store.test`, e2e undo tests | none |
+| Arrow nudge (1 px / Shift 10 px) | ✅ | `actions.ts` | e2e nudge | none |
+| **Cut (Ctrl+X)** | ⬜ → ✅ | `actions.ts` `cutSelection` | unit + e2e (this phase) | done |
+| **Group / ungroup (Ctrl+G / Ctrl+Shift+G)** | ⬜ → ✅ | `lib/editor/groups.ts`, schema `groupId` | unit + e2e | done; nested groups deliberately unsupported |
+| **`?` shortcuts reference** | ⬜ → ✅ | `shortcuts-dialog.tsx` | e2e | done |
+| Centralised command system | 🟡 → ✅ | `lib/editor/shortcuts.ts`, `use-editor-shortcuts.ts` | unit (chord table, no clashes) | done: one listener, registry shared with buttons |
+| Focus protection while typing | 🟡 → ✅ | `use-editor-shortcuts.ts` | e2e `shortcuts never hijack typing` | done (inputs, textareas, selects, contenteditable, open dialogs, native text selection) |
+| Shift+click multi-select | 🟡 → ✅ | `canvas-stage.tsx` | e2e | was also triggered by Ctrl; now Shift only, group-aware, Shift+drag no longer deselects |
+| **Ctrl/Cmd+click pick underneath** | ⬜ → ✅ | `lib/canvas/hit.ts` | unit (stack, cycling) + e2e | done; skips locked/hidden |
+| **Alt+drag duplicate** | ⬜ → ✅ | `canvas-stage.tsx`, `insertCopiesBelow` | e2e (one undo step) | done: copies stay behind, one history entry |
+| **Shift+drag axis lock** | ⬜ → ✅ | `hit.ts` `constrainAxis`/`restrictSnap` | unit + e2e | done |
+| **Space+drag pan** | ⬜ → ✅ | `workspace.tsx` | e2e | done; pans by scrolling, so it only has an effect when the page is larger than the viewport |
+| Double-click: text edit | ✅ | `canvas-stage.tsx` | e2e `text: add, edit in place` | none |
+| Double-click: step into group | ⬜ → ✅ | `canvas-stage.tsx`, store `enteredGroupId` | unit + e2e | done; Escape steps out |
+| Double-click: image crop mode | ⬜ | — | — | Phase 3 (today cropping is zoom/pan/fit in the panel) |
+| Marquee selection | ✅ | `canvas-stage.tsx` | e2e | now group-aware |
+| Snapping (centre, edges, margins, elements, equal spacing) | ✅ | `lib/canvas/snapping.ts` | unit + e2e | Phase 2 audit of rotated resize |
+| Snapping while resizing rotated elements | ⬜ | — | README known gap | Phase 2 |
+| Alignment (6 modes), position/size/rotation inspector | ✅ | `properties/` | e2e | Phase 2 |
+| Aspect-ratio lock | ⬜ | — | grep finds none | Phase 2 |
+| Distribute horizontally / vertically | ⬜ | — | grep finds none | Phase 2 |
+| Layers: order, lock, hide | ✅ | `layers-panel.tsx` | e2e | |
+| Layer rename | ⬜ | — | | Phase 2 |
+| Context menu | ⬜ | — | | Phase 2 (commands are ready for it) |
+| Copy / paste style | ⬜ | — | | Phase 2 |
+| Image upload (file picker, drag-drop), reuse, replace | ✅ | `uploads-panel.tsx`, `lib/assets` | e2e | |
+| Paste image from clipboard | ⬜ | — | grep finds none | Phase 3 |
+| Non-destructive crop with frame resize | 🟡 | `imageFit.ts`, `image-props.tsx` | unit | Phase 3 |
+| Image frames / masks (rect, rounded, circle, ellipse) | ⬜ | — | only `cornerRadius` | Phase 3 |
+| Background removal | ⬜ | — | | Phase 4 (model research first) |
+| Text: font, size, weight, spacing, align, colour, shadow, auto-height | ✅ | `text-props.tsx` | e2e | |
+| Partial text styling, highlight | ⬜ | — | | Phase 5 (needs rich-text representation) |
+| Text overflow warnings | 🟡 | `lib/bulk/fit.ts` | unit | only in bulk today; Phase 5 |
+| Offline-first (service worker, offline status) | ⬜ | — | | Phase 6 |
+| IndexedDB persistence, offline export | ✅ | repositories, `lib/export` | e2e | export needs no network |
+
+## Phase 1 — shortcuts and pointer modifiers (this milestone)
+Implemented only what was missing or defective; no existing working code was replaced.
+
+- `lib/editor/shortcuts.ts`: command registry (id, label, group, chords, `run(store)`), key matcher (Ctrl or Cmd, Alt never claimed, per-command repeat), key formatting for Windows/Mac.
+- `components/editor/use-editor-shortcuts.ts`: the single `keydown` listener, replacing the inline one in `editor-shell.tsx`.
+- Groups via an optional `groupId` on elements (no schema bump, old documents unchanged). Copies of a group form a new group.
+- Pointer: Shift+click, Ctrl/Cmd+click cycling, Alt+drag duplicate, Shift+drag axis lock, Space+drag pan, double-click into a group.
+- UI: Group/Ungroup buttons in Arrange, a Keyboard-shortcuts button in the top bar, and the `?` dialog (generated from the registry, so it cannot drift).
+
+### Behaviour notes and limits
+- Ctrl/Cmd+click picks individual elements (never a group): first click selects the top-most object under the pointer, each further click goes one deeper and wraps. On Mac, Ctrl+click is the system right-click, so use Cmd+click there.
+- Alt+drag leaves a copy where the original was and carries the original with the pointer; it is one undo step.
+- Space+drag pans by scrolling the pasteboard, so at "fit to screen" (nothing overflows) there is nothing to pan.
+- Cut skips locked elements. Group needs two or more unlocked elements. Groups cannot be nested (grouping merges any group it touches).
+- Mac keys are implemented (Cmd is treated like Ctrl) and unit-tested at the matcher level; they were not run on a Mac.
+
+## Remaining phases (not started)
+2. Precision editing (context menu, distribute, aspect lock, layer rename, rotated-resize snapping, group-aware Layers panel)
+3. Image editing (crop mode, frames/masks, clipboard paste)
+4. Offline background removal (model/licence research before code)
+5. Typography (rich text, highlight, overflow warnings)
+6. Offline-first (service worker, offline status, verified offline run)
+7–8. UX polish and the full regression suite

@@ -15,6 +15,25 @@ const mapPage =
     return changed ? { ...project, pages } : project;
   };
 
+/** Apply `fn` to one page's element list; returns the same project when `fn` returns the same array. */
+export function mapPageElements(project: Project, pageId: string, fn: (elements: DesignElement[]) => DesignElement[]): Project {
+  return mapPage(pageId, (page) => {
+    const elements = fn(page.elements);
+    return elements === page.elements ? page : { ...page, elements };
+  })(project);
+}
+
+/**
+ * Insert each copy directly beneath its original in the z-order (used by Alt+drag, where the
+ * originals move away and the copies stay behind). `pairs` are [originalId, copy].
+ */
+export const insertCopiesBelow = (pageId: string, pairs: readonly (readonly [string, DesignElement])[]): Command => (project) =>
+  mapPageElements(project, pageId, (els) => {
+    const below = new Map(pairs.map(([id, copy]) => [id, copy]));
+    if (below.size === 0) return els;
+    return els.flatMap((e) => (below.has(e.id) ? [below.get(e.id)!, e] : [e]));
+  });
+
 export const getPage = (project: Project, pageId: string): Page | undefined =>
   project.pages.find((p) => p.id === pageId);
 

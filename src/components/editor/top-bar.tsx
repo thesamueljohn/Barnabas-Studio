@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, Check, Loader2, Magnet, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Keyboard, Loader2, Magnet, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -200,6 +200,9 @@ export function TopBar() {
       <span className="hidden text-xs tabular-nums text-muted-foreground md:block" data-testid="canvas-size">
         {width} × {height} px
       </span>
+      <IconAction label="Keyboard shortcuts" shortcut="?" onClick={() => store.getState().setShortcutsOpen(true)}>
+        <Keyboard />
+      </IconAction>
       <SnapControls />
       <ZoomControls />
       <SaveTemplateDialog />
