@@ -102,7 +102,7 @@ export function ExportStep({ job, source, items, variables }: { job: BulkJob; so
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => void run()} disabled={busy || blocked} aria-label="Export all">
+        <Button onClick={() => void run()} disabled={busy || blocked}>
           {busy ? <Loader2 className="animate-spin" /> : <Download />} Export {included.length} design{included.length === 1 ? "" : "s"}
         </Button>
         {busy && (

@@ -118,7 +118,7 @@ export function BulkJobPage({ id }: { id: string }) {
 
   if (load.status === "idle" || load.status === "loading") {
     return (
-      <div className="mx-auto max-w-5xl px-6 py-10" aria-busy="true" aria-label="Loading bulk job">
+      <div className="mx-auto max-w-5xl px-6 py-10" role="status" aria-busy="true" aria-label="Loading bulk job">
         <Skeleton className="h-9 w-72" />
         <Skeleton className="mt-6 h-48 w-full" />
       </div>

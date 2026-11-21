@@ -4,7 +4,7 @@
 
 A local-first, Canva-style design editor with bulk generation and export, built first for The Barnabas Commission (TBC). Everything runs in the browser and persists to IndexedDB; no accounts or API keys are needed.
 
-> **Status: Phase 4 of 5 (Bulk generation).** See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+> **Status: all 5 phases complete (MVP).** See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 ## What works today
 
@@ -36,6 +36,28 @@ A local-first, Canva-style design editor with bulk generation and export, built 
 - Jobs are saved in IndexedDB (rows, mapping, edits, skips) and reopen where you left off. The job references the template design, so changes to the design show up in the job.
 
 **Fonts** – the 10 bundled families (and the app's own UI fonts) are self-hosted from `src/lib/fonts/files/` (latin subset, SIL Open Font License; each folder includes its `LICENSE.txt`), so builds and exports never need Google to be reachable.
+
+## Accessibility
+- Automated axe-core checks (WCAG 2 A/AA rules) run in the e2e suite against the dashboard, templates, Brand Kit, bulk pages, the editor with every side panel, the Layers tab, and the Save-as-template, Export and bulk-variation dialogs. They currently report no violations.
+- Keyboard: every control is a real button/input/select; add elements from the panels with Enter, nudge with arrows (Shift = 10 px), undo/redo, copy/paste/duplicate/delete, layer order, page add/duplicate/move/delete. The canvas itself is pixels, so elements can also be selected from the **Layers** list. Scrollable previews are focusable. Motion is minimised when the OS asks for reduced motion.
+- Automated rules catch only part of accessibility. **Not yet done:** testing with a screen reader, canvas content is not exposed to assistive technology (text on the canvas is not announced), and drag-and-drop reordering has button alternatives for pages but layers can only be reordered by drag or the Ctrl+[ / ] shortcuts.
+
+## Performance (measured)
+Production build (`next start`), Chromium on the development machine:
+- Dragging with 300 elements on a page: median frame 17 ms, p95 34 ms, worst 55 ms.
+- Bulk: 500 imported rows computed and fit-checked in about 1.3 s; the first 24 previews draw in about 1.6 s; exporting all 500 designs at 1× took about 52 s (about 77 MB ZIP).
+- The development server is several times slower (React dev checks); judge speed on a production build.
+Known costs: opening the Layers tab with hundreds of layers takes close to a second (not virtualised); very large batches build the ZIP in memory.
+
+## Run a production build
+```bash
+pnpm build
+pnpm start        # http://localhost:3000
+```
+Everything is client-side and offline-capable apart from loading the app itself: there are no servers, API keys or accounts. Deploy the build anywhere that can run Next.js.
+
+## Shortcuts
+Ctrl+Z / Ctrl+Shift+Z undo/redo · Ctrl+C / V / D copy, paste, duplicate · Ctrl+A select all · Delete remove · arrows nudge (Shift ×10) · Ctrl+] / [ layer forward/back (add Shift for front/back) · Ctrl+0 fit to screen · Escape deselect.
 
 ## Known limitations
 

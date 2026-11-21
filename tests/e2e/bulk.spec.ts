@@ -70,7 +70,7 @@ test.describe("bulk generation", () => {
 
     // Name files after the author column, then export.
     await page.getByLabel("File name column").selectOption("author");
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export all" }).click()]);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /^Export \d+ designs?$/ }).click()]);
     expect(download.suggestedFilename()).toMatch(/\.zip$/);
     const zip = await JSZip.loadAsync(fs.readFileSync((await download.path())!));
     const files = Object.keys(zip.files).filter((f) => !f.endsWith("/")).map((f) => f.split("/").slice(1).join("/")).sort();
@@ -151,7 +151,7 @@ test.describe("bulk generation", () => {
     await expect(page.getByTestId("variation-card").first()).toContainText("2 pages");
     await expect(page.getByTestId("export-summary")).toContainText("2 pages each (4 images)");
 
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export all" }).click()]);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /^Export \d+ designs?$/ }).click()]);
     const zip = await JSZip.loadAsync(fs.readFileSync((await download.path())!));
     const files = Object.keys(zip.files).filter((f) => !f.endsWith("/")).map((f) => f.split("/").slice(1).join("/")).sort();
     expect(files).toEqual(["001/page-01.png", "001/page-02.png", "002/page-01.png", "002/page-02.png"]);

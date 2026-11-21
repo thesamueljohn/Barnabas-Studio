@@ -28,7 +28,6 @@ function TemplateTile({ name, meta, src, onAdd }: { name: string; meta: string; 
     <button
       type="button"
       onClick={onAdd}
-      aria-label={`Add ${name} to this design`}
       className="group grid gap-1.5 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <div className="flex aspect-square items-center justify-center rounded-lg border bg-pasteboard p-2 transition group-hover:border-primary/40">
@@ -40,8 +39,14 @@ function TemplateTile({ name, meta, src, onAdd }: { name: string; meta: string; 
         )}
       </div>
       <div className="min-w-0">
-        <div className="truncate text-xs font-medium">{name}</div>
-        <div className="text-[11px] text-muted-foreground">{meta}</div>
+        <div className="truncate text-xs font-medium">
+          <span className="sr-only">Add </span>
+          {name}
+        </div>
+        <div className="text-[11px] text-muted-foreground">
+          {meta}
+          <span className="sr-only"> to this design</span>
+        </div>
       </div>
     </button>
   );

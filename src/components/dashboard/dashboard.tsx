@@ -80,7 +80,7 @@ export function Dashboard() {
 
         <div className="mt-5">
           {state.status === "loading" && (
-            <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4" aria-busy="true" aria-label="Loading designs">
+            <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4" role="status" aria-busy="true" aria-label="Loading designs">
               {Array.from({ length: 4 }, (_, i) => (
                 <div key={i}>
                   <Skeleton className="aspect-[4/3] rounded-xl" />

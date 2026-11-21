@@ -59,7 +59,7 @@ function StarterCard({ starter, busy, disabled, onUse, onPreview }: { starter: S
       <button
         type="button"
         onClick={onPreview}
-        aria-label={`Preview ${starter.name}`}
+        aria-label={`Preview ${starter.name}${starter.pageCount > 1 ? `, ${starter.pageCount} pages` : ""}`}
         className="relative block w-full rounded-xl border bg-pasteboard p-4 text-left transition hover:border-primary/40 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <div className="flex h-56 items-center justify-center">
@@ -102,7 +102,7 @@ function PreviewDialog({ starter, onClose, onUse, busy }: { starter: StarterTemp
                 {starter.description} {starter.width}×{starter.height}px{starter.pageCount > 1 ? `, ${starter.pageCount} pages` : ""}. Everything is an editable layer.
               </DialogDescription>
             </DialogHeader>
-            <div className="flex max-h-[60vh] gap-4 overflow-auto rounded-lg bg-pasteboard p-4" data-testid="template-preview">
+            <div tabIndex={0} role="region" aria-label="Page previews" className="flex max-h-[60vh] gap-4 overflow-auto rounded-lg bg-pasteboard p-4 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" data-testid="template-preview">
               {(previews ?? Array.from({ length: starter.pageCount }, () => null)).map((url, i) =>
                 url ? (
                   // eslint-disable-next-line @next/next/no-img-element -- data: URL preview generated locally

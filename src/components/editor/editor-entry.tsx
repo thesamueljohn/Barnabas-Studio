@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function EditorSkeleton() {
   return (
-    <div className="flex h-screen flex-col" aria-busy="true" aria-label="Loading editor">
+    <div className="flex h-screen flex-col" role="status" aria-busy="true" aria-label="Loading editor">
       <Skeleton className="h-12 rounded-none" />
       <div className="flex flex-1">
         <Skeleton className="w-16 rounded-none" />

@@ -300,7 +300,7 @@ export function BrandKitEditor() {
         </div>
       )}
       {(status === "idle" || status === "loading") && (
-        <div className="grid gap-4" aria-busy="true" aria-label="Loading Brand Kit">
+        <div className="grid gap-4" role="status" aria-busy="true" aria-label="Loading Brand Kit">
           <Skeleton className="h-8 w-1/3" />
           <Skeleton className="h-40 w-full" />
         </div>

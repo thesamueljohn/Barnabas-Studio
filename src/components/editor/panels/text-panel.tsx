@@ -36,7 +36,6 @@ export function TextPanel() {
             key={p.label}
             type="button"
             draggable
-            aria-label={`Add ${p.label}`}
             onDragStart={(e) => {
               e.dataTransfer.setData(DND_MIME, JSON.stringify(p.descriptor));
               e.dataTransfer.effectAllowed = "copy";

@@ -54,8 +54,13 @@ Not done (carry forward / by design):
 - ZIP is assembled in memory; no streaming for very large batches. Cancel works between designs, not mid-render.
 - Job doesn't snapshot the template: deleting the design strands the job (reported clearly).
 
-## Phase 5 — Refinement
-Accessibility, performance profiling, remaining test requirements, docs, production build.
+## Phase 5 — Refinement ✅
+- [x] Accessibility: axe-core WCAG A/AA checks over every page, panel and dialog (fixed: unnamed busy regions, label/visible-text mismatches on template, text, brand and bulk controls, unfocusable scroll regions); keyboard-only e2e; reduced-motion CSS
+- [x] Performance measured on a production build (drag at 300 elements, 500-row bulk, 500-design export); numbers recorded in the README. No speculative optimisation was needed
+- [x] Test suite finished: unit 150, e2e 45 (incl. a11y, keyboard, reduced motion), all also run against `next start`
+- [x] Docs: README (accessibility, performance, production run, shortcuts, limitations), CLAUDE.md, this plan
+
+Remaining ideas (not MVP): virtualised Layers list; screen-reader exposure of canvas text; image variables in bulk; streaming ZIP; group/ungroup and rich text; resize design; template resizing; Publishing Desk (never auto-publish) behind a server boundary.
 
 ## Later (not MVP)
 Publishing Desk via Postiz's public API behind a server-side boundary; never auto-publish.

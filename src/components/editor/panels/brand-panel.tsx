@@ -110,7 +110,7 @@ export function BrandPanel() {
                   if (n === 0) toast.info("Select some text first.");
                 }}
               >
-                Apply to selection
+                Apply
               </Button>
             </div>
           </div>

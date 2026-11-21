@@ -81,7 +81,7 @@ function Body({ job, info, variables, sourceStamp, onClose }: { job: BulkJob; in
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
-        <div className="flex max-h-[55vh] gap-3 overflow-auto rounded-lg bg-pasteboard p-3" data-testid="variation-preview">
+        <div tabIndex={0} role="region" aria-label="Page previews" className="flex max-h-[55vh] gap-3 overflow-auto rounded-lg bg-pasteboard p-3 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" data-testid="variation-preview">
           {(previews ?? Array.from({ length: info.project.pages.length }, () => null)).map((u, i) =>
             u ? (
               // eslint-disable-next-line @next/next/no-img-element -- data: URL preview generated locally

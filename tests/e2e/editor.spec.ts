@@ -260,7 +260,7 @@ test.describe("canvas editing", () => {
   test("text: add, edit in place, style", async ({ page }) => {
     await newDesign(page);
     await page.getByRole("button", { name: "Text", exact: true }).click();
-    await page.getByRole("button", { name: "Add Heading" }).click();
+    await page.getByRole("button", { name: /Add a heading/ }).click();
     const w = await num(page, "Width");
     const x = await num(page, "X");
     const y = await num(page, "Y");
@@ -300,7 +300,7 @@ test.describe("canvas editing", () => {
   test("emptying a text box removes it", async ({ page }) => {
     await newDesign(page);
     await page.getByRole("button", { name: "Text", exact: true }).click();
-    await page.getByRole("button", { name: "Add Body text" }).click();
+    await page.getByRole("button", { name: /Add a little body text/ }).click();
     const [x, y, w, h] = [await num(page, "X"), await num(page, "Y"), await num(page, "Width"), await num(page, "Height")];
     const c = await toScreen(page, 1080, x + w / 2, y + h / 2);
     await page.mouse.dblclick(c.x, c.y);

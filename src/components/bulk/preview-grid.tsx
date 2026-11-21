@@ -54,9 +54,9 @@ function Card({ job, info, sourceStamp, onOpen }: { job: BulkJob; info: Variatio
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Open variation ${info.index + 1}`}
         className="relative block w-full rounded-xl border bg-pasteboard p-3 text-left transition hover:border-primary/40 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
+        <span className="sr-only">Open variation {info.index + 1}</span>
         <div className="flex h-44 items-center justify-center">
           {previews?.[0] ? (
             // eslint-disable-next-line @next/next/no-img-element -- data: URL preview generated locally
