@@ -15,10 +15,10 @@ const PLANNED: Record<"photos", { phase: string; body: string }> = {
   photos: { phase: "After the MVP", body: "Stock photos need an external provider, so they aren’t part of the local-first MVP. Use Uploads for your own images." },
 };
 
-export function LeftPanel({ id }: { id: RailId }) {
+export function LeftPanel({ id, width }: { id: RailId; width: number }) {
   const item = RAIL_ITEMS.find((i) => i.id === id)!;
   return (
-    <aside aria-label={item.label} className="w-72 shrink-0 overflow-y-auto border-r bg-card p-4">
+    <aside aria-label={item.label} style={{ width }} className="shrink-0 overflow-y-auto border-r bg-card p-4">
       <h2 className="font-heading text-lg font-semibold">{item.label}</h2>
       {id === "bulk" ? (
         <div className="mt-3"><BulkPanel /></div>

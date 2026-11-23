@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { COMMANDS, displayCombos, formatKeys, isMacPlatform, type CommandGroup } from "@/lib/editor/shortcuts";
 import { useEditor, useEditorStore } from "./editor-context";
 
-const GROUPS: CommandGroup[] = ["Edit", "Selection", "Arrange", "Move", "View", "Help"];
+const GROUPS: CommandGroup[] = ["File", "Edit", "Selection", "Arrange", "Move", "View", "Help"];
 
 /** Pointer shortcuts aren't commands, so they're listed here (kept next to the behaviour they describe). */
 const POINTER: { combo: string; label: string }[] = [

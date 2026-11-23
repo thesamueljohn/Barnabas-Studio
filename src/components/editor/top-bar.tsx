@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, Check, Keyboard, Loader2, Magnet, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Keyboard, Loader2, Settings, Magnet, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -13,6 +13,7 @@ import { useEditor, useEditorStore } from "./editor-context";
 import { ExportDialog } from "./export-dialog";
 import { OfflineStatus } from "@/components/pwa/offline-status";
 import { IconAction } from "./icon-action";
+import { ViewMenu } from "./view-menu";
 import { SaveTemplateDialog } from "./save-template-dialog";
 
 function ProjectName() {
@@ -213,6 +214,13 @@ export function TopBar() {
       <IconAction label="Keyboard shortcuts" shortcut="?" onClick={() => store.getState().setShortcutsOpen(true)}>
         <Keyboard />
       </IconAction>
+      <ViewMenu />
+      <Tooltip>
+        <TooltipTrigger render={<Link href="/settings/appearance" aria-label="Settings" className={buttonVariants({ variant: "ghost", size: "icon-sm" })} />}>
+          <Settings />
+        </TooltipTrigger>
+        <TooltipContent>Settings</TooltipContent>
+      </Tooltip>
       <OfflineStatus />
       <SnapControls />
       <ZoomControls />

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Boxes, FolderOpen, LayoutTemplate, Palette, Search, TriangleAlert } from "lucide-react";
+import { Boxes, FolderOpen, Settings, LayoutTemplate, Palette, Search, TriangleAlert } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,6 +42,9 @@ export function Dashboard() {
           </Link>
           <Link href="/bulk" className={buttonVariants({ variant: "outline" })}>
             <Boxes /> Bulk create
+          </Link>
+          <Link href="/settings/appearance" aria-label="Settings" title="Settings" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+            <Settings />
           </Link>
           <Link href="/brand" className={buttonVariants({ variant: "outline" })}>
             <Palette /> Brand Kit

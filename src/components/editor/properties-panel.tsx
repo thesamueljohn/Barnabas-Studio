@@ -71,11 +71,13 @@ function ElementSections() {
   );
 }
 
-export function PropertiesPanel() {
+export function PropertiesPanel({ width }: { width: number }) {
+  const store = useEditorStore();
   const count = useEditor((s) => s.selectedIds.length);
+  const tab = useEditor((s) => s.inspectorTab);
   return (
-    <aside aria-label="Properties" className="hidden w-72 shrink-0 overflow-y-auto border-l bg-card p-4 lg:block">
-      <Tabs defaultValue="design">
+    <aside aria-label="Properties" style={{ width }} className="hidden shrink-0 overflow-y-auto border-l bg-card p-4 lg:block">
+      <Tabs value={tab} onValueChange={(v) => store.getState().setInspectorTab(v as "design" | "layers")}>
         <TabsList className="w-full">
           <TabsTrigger value="design">{count ? "Design" : "Page"}</TabsTrigger>
           <TabsTrigger value="layers">Layers</TabsTrigger>

@@ -14,7 +14,7 @@ const VERSION = "__BUILD_ID__";
 const CACHE_PREFIX = "barnabas-shell-";
 const CACHE = CACHE_PREFIX + VERSION;
 const STATIC_ASSETS = __STATIC_ASSETS__;
-const SHELL_PAGES = ["/", "/templates", "/brand", "/bulk", "/design/_shell", "/bulk/_shell"];
+const SHELL_PAGES = ["/", "/templates", "/brand", "/bulk", "/settings/appearance", "/settings/storage", "/design/_shell", "/bulk/_shell"];
 const NETWORK_TIMEOUT_MS = 4000;
 
 self.addEventListener("install", (event) => {

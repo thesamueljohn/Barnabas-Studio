@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FileWarning, SearchX } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { DocumentError } from "@/lib/document/migrations";
+import { useActiveEditor } from "@/lib/editor/active";
 import { createEditorStore, type EditorStore } from "@/lib/editor/store";
 import { useAssets } from "@/lib/assets/store";
 import { useBrandKit } from "@/lib/brand/store";
@@ -48,6 +49,7 @@ function LoadedEditor({ id }: { id: string }) {
         stopThumbs = startThumbnailSync(store, getThumbnailRepository());
         document.addEventListener("visibilitychange", onVisibility);
         window.addEventListener("pagehide", flush);
+        useActiveEditor.getState().set(store);
         setState({ status: "ready", store });
       })
       .catch((e: unknown) => {
@@ -64,6 +66,7 @@ function LoadedEditor({ id }: { id: string }) {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", flush);
       stopThumbs?.();
+      if (store && useActiveEditor.getState().store === store) useActiveEditor.getState().set(null);
       flush();
     };
   }, [id]);

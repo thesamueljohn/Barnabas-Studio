@@ -15,7 +15,8 @@ const SCALES = [1, 2, 3] as const;
 
 export function ExportDialog() {
   const store = useEditorStore();
-  const [open, setOpen] = useState(false);
+  const open = useEditor((s) => s.exportOpen);
+  const setOpen = (o: boolean) => store.getState().setExportOpen(o);
   const width = useEditor((s) => s.project.width);
   const height = useEditor((s) => s.project.height);
   const pageCount = useEditor((s) => s.project.pages.length);

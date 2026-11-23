@@ -56,6 +56,10 @@ export interface EditorState {
   setCropping: (id: string | null) => void;
   setStyleClipboard: (style: ElementStyle | null) => void;
   shortcutsOpen: boolean;
+  exportOpen: boolean;
+  inspectorTab: "design" | "layers";
+  setExportOpen: (open: boolean) => void;
+  setInspectorTab: (tab: "design" | "layers") => void;
   setEnteredGroup: (id: string | null) => void;
   setShortcutsOpen: (open: boolean) => void;
   select: (ids: string[]) => void;
@@ -134,6 +138,10 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
       setCropping: (croppingId) => set({ croppingId, editingTextId: null }),
       setStyleClipboard: (styleClipboard) => set({ styleClipboard }),
       shortcutsOpen: false,
+      exportOpen: false,
+      inspectorTab: "design",
+      setExportOpen: (exportOpen) => set({ exportOpen }),
+      setInspectorTab: (inspectorTab) => set({ inspectorTab }),
       setEnteredGroup: (enteredGroupId) => set({ enteredGroupId }),
       setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
       select: (ids) => {

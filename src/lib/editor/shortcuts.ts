@@ -2,6 +2,8 @@ import {
   alignSelection, copySelection, copyStyle, cutSelection, distributeSelection, pasteStyle, toggleLockSelection, deleteSelection, duplicateSelection, escapeSelection, groupSelection,
   nudgeSelection, pasteClipboard, reorderSelection, selectAll, ungroupSelection,
 } from "./actions";
+import { toast } from "sonner";
+import { useWorkspace } from "@/lib/workspace/store";
 import { zoomOf } from "./selectors";
 import { nextZoom, type EditorStore } from "./store";
 
@@ -9,7 +11,7 @@ import { nextZoom, type EditorStore } from "./store";
  * The editor's command registry. Shortcuts, toolbar buttons, the help dialog and (later) the context menu
  * all go through these entries, so a keyboard shortcut is never the only way to run something.
  */
-export type CommandGroup = "Edit" | "Selection" | "Arrange" | "Move" | "View" | "Help";
+export type CommandGroup = "File" | "Edit" | "Selection" | "Arrange" | "Move" | "View" | "Help";
 
 export interface Chord {
   /** `KeyboardEvent.key`, lower-cased ("a", "arrowleft", "?", "]"). Several keys may trigger one command. */
@@ -41,6 +43,14 @@ const arrows = [
 ] as const;
 
 export const COMMANDS: readonly EditorCommand[] = [
+  {
+    id: "save",
+    label: "Save now",
+    group: "File",
+    chords: [{ keys: ["s"], mod: true, shift: false }],
+    // Autosave already writes to this device; this forces the write now and confirms it (and stops the browser's own "save page" dialog).
+    run: (s) => void s.getState().flush().then(() => (s.getState().saveStatus === "saved" ? toast.success("Saved on this device.", { id: "save-now", duration: 1500 }) : undefined)),
+  },
   { id: "copy", label: "Copy", group: "Edit", chords: [{ keys: ["c"], mod: true, shift: false }], run: copySelection },
   { id: "cut", label: "Cut", group: "Edit", chords: [{ keys: ["x"], mod: true, shift: false }], run: cutSelection },
   { id: "paste", label: "Paste", group: "Edit", chords: [{ keys: ["v"], mod: true, shift: false }], run: pasteClipboard },
@@ -116,6 +126,18 @@ export const COMMANDS: readonly EditorCommand[] = [
     },
   },
   { id: "zoom100", label: "Zoom to 100%", group: "View", chords: [{ keys: ["1"], mod: true }], run: (s) => s.getState().setZoom(1) },
+  { id: "toggleSidebar", label: "Show or hide the side panel", group: "View", chords: [{ keys: ["\\"], mod: true, shift: false }], display: ["Mod+\\"], run: () => useWorkspace.getState().toggleSidebar() },
+  { id: "toggleInspector", label: "Show or hide properties", group: "View", chords: [{ keys: ["\\", "|"], mod: true, shift: true }], display: ["Mod+Shift+\\"], run: () => useWorkspace.getState().toggleInspector() },
+  { id: "focusMode", label: "Focus mode", group: "View", chords: [{ keys: ["."], mod: true }], display: ["Mod+."], run: () => useWorkspace.getState().toggleFocus() },
+  { id: "togglePages", label: "Show or hide the page strip", group: "View", chords: [], run: () => useWorkspace.getState().togglePageStrip() },
+  {
+    id: "fullscreen",
+    label: "Full screen",
+    group: "View",
+    chords: [],
+    run: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()),
+  },
+  { id: "resetLayout", label: "Reset workspace layout", group: "View", chords: [], run: () => useWorkspace.getState().resetLayout() },
   { id: "fit", label: "Fit to screen", group: "View", chords: [{ keys: ["0"], mod: true }], run: (s) => s.getState().fitToScreen() },
   { id: "help", label: "Keyboard shortcuts", group: "Help", chords: [{ keys: ["?"] }], display: ["?"], run: (s) => s.getState().setShortcutsOpen(!s.getState().shortcutsOpen) },
 ];
