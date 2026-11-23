@@ -128,7 +128,8 @@ function PaletteBody({ close }: { close: () => void }) {
       { id: "theme-system", group: "Settings", label: "Use system theme", run: () => useAppearance.getState().update({ theme: "system" }) },
       { id: "density", group: "Settings", label: density === "compact" ? "Use comfortable density" : "Use compact density", keywords: "spacing size", run: () => useAppearance.getState().update({ density: density === "compact" ? "comfortable" : "compact" }) },
       ...(editor ? [] : [{ id: "open-tbcs", group: "File", label: "Open .tbcs file…", keywords: "project import open file", run: () => void openFromPicker() }]),
-      { id: "connect-drive", group: "File", label: "Connect Google Drive…", keywords: "cloud backup storage sync", disabled: SOON, run: () => undefined },
+      { id: "go-cloud", group: "Settings", label: "Google Drive and cloud backup", keywords: "connect cloud backup storage sync drive", run: go("/settings/storage") },
+      { id: "export-pdf", group: "File", label: "Export as PDF…", keywords: "pdf print export", disabled: SOON, run: () => undefined },
       { id: "fonts", group: "Fonts", label: "Open font library", keywords: "google fonts typography install", run: () => useFontLibrary.getState().show() },
       { id: "go-fonts", group: "Settings", label: "Font settings", keywords: "installed google fonts remove", run: go("/settings/fonts") },
     );

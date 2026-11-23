@@ -8,7 +8,7 @@ Upgrade, not a rebuild. Existing data is never cleared or overwritten; Milestone
 | 1 | Audit + Appearance (tokens, themes, accent, density, motion, palette, workspace layout) | Done, awaiting review |
 | 2 | Google Fonts library | Done, awaiting review |
 | 3 | Native `.tbcs` files | Done, awaiting review |
-| 4 | Local-first hardening + storage providers / Google Drive | Not started |
+| 4 | Local-first hardening + storage providers / Google Drive | Done in code, **Google side unverified** (see below); awaiting review |
 | 5 | Expanded exports + polish | Not started |
 
 ## Phase 0 audit
@@ -110,3 +110,38 @@ fonts/<id>.woff2|woff|ttf|otf  faces of the non-bundled fonts the design uses (G
 - Font files inside a `.tbcs` carry the original font licences; the file doesn't re-state them.
 - Brand Kit and bulk jobs aren't part of a project file (a Brand Kit export is a candidate for a later milestone).
 - No encryption or password protection; the format is a plain ZIP on purpose, so it can be inspected and recovered by hand.
+
+## Milestone 4 — Local-first hardening and bring-your-own-storage
+
+### Local-first (Phase 4)
+- Save statuses are now exact: **Unsaved changes** (edited, autosave not started) → **Saving locally…** (write in flight) → **Saved locally** (only after the IndexedDB write succeeds) / **Not saved** (write failed, with retry). Cloud statuses are separate: Cloud sync pending (offline), Syncing…, Synced, Sync failed, Conflict detected, Newer version in cloud.
+- Pending autosaves are flushed when the page is hidden or unloaded; closing the tab while saving is *failing* asks for confirmation.
+- Local backup: Settings → Storage → "Back up all designs" (one ZIP, each design its own `.tbcs`) and "Restore from a backup" (adds copies; never overwrites). Brand Kit and bulk jobs are not in the backup.
+- Safe migrations: database v5 (file links) and v6 (sync links, sync queue, provider credentials) are additive. A unit test opens a database created with the pre-V3 schema and checks every project, asset (including uploaded fonts), thumbnail, Brand Kit and bulk job survives.
+- Existing from before: quota/usage and persistence reporting (Settings → Storage), `navigator.storage.persist()` request, offline opening via the service worker, assets as Blobs in IndexedDB. OPFS is not used; IndexedDB handles every case here.
+- Crash recovery: not a separate journal. The window for lost work is the 800 ms autosave debounce, now closed by flushing on page hide/unload. A hard browser or OS crash inside that window can still lose the last edit. Not implemented: a "recover unsaved changes" prompt.
+
+### Storage providers (Phase 5)
+- `lib/storage/provider.ts`: typed `StorageProvider` interface (connection, connect, disconnect, list, metadata/revision, open, save, remove) and `ProviderError` with retryable codes. The editor and sync engine only know this interface. OneDrive, Dropbox or Supabase Storage would implement it.
+- `lib/sync/`: pure engine (`decide`, `engine`) + browser glue. Per design it tracks the remote id, the last remote revision seen, the hash of the document at the last successful sync, last sync time and state, in the Dexie `syncLinks` table; a one-job-per-design retry queue (`syncJobs`) with back-off 15 s / 1 min / 5 min / 15 min / 30 min.
+- Rules the engine enforces (unit-tested with an in-memory cloud): a push only happens when the cloud revision is unchanged since the last sync; cloud-only change → "Newer version in cloud" (never applied automatically); both changed → **Conflict** and nothing is overwritten; a deleted cloud copy is re-uploaded; offline/rate-limit/5xx are retried, auth failures are not and ask to reconnect; failures never touch the local design.
+- Conflict choices (dialog): **Keep this device's version** (cloud keeps the old one in Drive's version history), **Use the Google Drive version** (a copy of the local design is kept first, "(before cloud restore)"), **Save both** (cloud version becomes a local design "(cloud copy)", this design gets its own new cloud file).
+- Settings → Storage: default saving location (This device only / This device + Google Drive backup / Manual cloud saving), Google Drive card, sync status counts (pending, failures, conflicts, newer in cloud) with per-design rows and Resolve / Try again. Editor: cloud status next to the save status, File → "Sync with Google Drive", palette entries.
+- Automatic backup: when enabled and connected, a backup is queued ~20 s after you stop editing and also retried when the browser comes back online and every minute.
+
+### Google Drive (Phase 5.2)
+- `lib/storage/google/`: OAuth 2.0 authorization-code flow **with PKCE (S256)** and a random single-use `state`, requesting only `https://www.googleapis.com/auth/drive.file`. No client secret exists anywhere in the app. The OAuth client ID is entered by the user in Settings (or `NEXT_PUBLIC_GOOGLE_CLIENT_ID` at build time); the redirect URI to register is shown in Settings.
+- The app never fakes a connection: without a client ID the status is "Not set up" and Connect is disabled; the status becomes "Connected" only after Google returned a token with the Drive scope.
+- Files live in an app-created "Barnabas Studio" folder, as `.tbcs` files. Tokens are stored in IndexedDB on this device (a browser cannot keep them more safely); access tokens refresh silently once, an expired sign-in with no refresh token shows "Reconnect".
+- Disconnect removes the credentials from the device and asks Google to revoke the token.
+
+### What was and was not verified
+- Verified by automated tests that ran: PKCE vector, authorization URL (scope, S256, no secret), state/replay/expiry/denial handling, token exchange request shape, Drive REST operations (folder, upload, update, list, metadata, download, delete, trash, refresh-on-401, error mapping) against a fake Drive; the sync engine; conflicts; the queue; migrations; backup; and browser tests of the whole connect → sync → offline → conflict flows against mocked Google endpoints.
+- **Not verified: any real Google account.** No Google credentials were available, so nothing has been exercised against real Google servers. Likely trouble spots to check first with a real client: (1) Google may demand a client secret for "Web application" clients even with PKCE: the app reports this and supports an optional token-exchange URL on your own server; a "Desktop app" client needs none; (2) `about` user info may not be returned under `drive.file` (only the account label would be missing); (3) refresh tokens are only returned with `access_type=offline` + consent, which the request asks for.
+
+### Limitations
+- Choosing an existing Drive folder (Google Picker) is not implemented: with `drive.file` the app can only use the folder it creates itself. "Open existing .tbcs from Drive" works for files this app uploaded (list/open in the API layer) but there is no Drive file browser UI yet; use the downloaded `.tbcs` with Open.
+- Only Google Drive is implemented (the local device is the base). No OneDrive/Dropbox/Supabase.
+- Remote change detection uses Drive's file version; there is a small window between checking and uploading where another device could still write (Drive has no conditional-update header). The old version stays in Drive's history.
+- Assets: a design's images and fonts travel inside its `.tbcs`, so every sync uploads the whole file (no delta uploads).
+- Sync runs while the app is open; there is no background sync when the tab is closed.

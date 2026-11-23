@@ -90,6 +90,53 @@ export interface FileLinkRepository {
   remove(projectId: string): Promise<void>;
 }
 
+export type SyncState = "synced" | "pending" | "syncing" | "failed" | "conflict" | "behind";
+
+/** One project's relationship with one storage provider. All tracking lives on this device. */
+export interface SyncLink {
+  projectId: string;
+  providerId: string;
+  remoteId: string;
+  /** The remote revision we last saw (after our own upload, or when last checked). */
+  remoteRevision: string;
+  /** Hash of the local document at the last successful sync; differs from the current hash = local changes. */
+  lastSyncedHash: string;
+  lastSyncedAt: number | null;
+  state: SyncState;
+  error?: string;
+  /** When a conflict was detected. */
+  conflictAt?: number;
+}
+
+export interface SyncJob {
+  id: string;
+  projectId: string;
+  providerId: string;
+  createdAt: number;
+  attempts: number;
+  nextAttemptAt: number;
+  lastError?: string;
+}
+
+export interface SyncRepository {
+  getLink(projectId: string): Promise<SyncLink | null>;
+  putLink(link: SyncLink): Promise<void>;
+  listLinks(): Promise<SyncLink[]>;
+  removeLink(projectId: string): Promise<void>;
+  /** At most one job per project and provider. */
+  enqueue(projectId: string, providerId: string, now: number): Promise<SyncJob>;
+  listJobs(): Promise<SyncJob[]>;
+  updateJob(job: SyncJob): Promise<void>;
+  removeJob(id: string): Promise<void>;
+}
+
+/** Provider credentials. They never leave this device. */
+export interface AuthRepository {
+  get(providerId: string): Promise<unknown | null>;
+  put(providerId: string, data: unknown): Promise<void>;
+  remove(providerId: string): Promise<void>;
+}
+
 export interface BulkJobListItem {
   id: string;
   name: string;

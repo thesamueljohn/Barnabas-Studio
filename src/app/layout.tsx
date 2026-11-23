@@ -3,6 +3,8 @@ import { uiDisplay, uiSans } from "@/lib/fonts/ui";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { DropToOpen } from "@/components/files/drop-open";
+import { SyncRunner } from "@/components/sync/sync-runner";
+import { ConflictDialog } from "@/components/sync/conflict-dialog";
 import { NavRegistrar } from "@/components/files/nav-registrar";
 import { FontLibraryDialog } from "@/components/fonts/font-library-dialog";
 import { CommandPalette } from "@/components/palette/command-palette";
@@ -35,6 +37,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <CommandPalette />
         <FontLibraryDialog />
         <NavRegistrar />
+        <SyncRunner />
+        <ConflictDialog />
         <DropToOpen />
       </body>
     </html>

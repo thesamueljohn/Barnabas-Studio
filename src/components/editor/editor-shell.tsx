@@ -15,6 +15,8 @@ import { TopBar } from "./top-bar";
 import { Workspace } from "./workspace";
 import { useEditorStore } from "./editor-context";
 import { useEditorFeedback } from "./use-editor-feedback";
+import { useSaveLifecycle } from "./use-save-lifecycle";
+import { useAutoBackup } from "./use-auto-backup";
 import { useEditorShortcuts } from "./use-editor-shortcuts";
 
 export function EditorShell() {
@@ -24,6 +26,8 @@ export function EditorShell() {
 
   useEditorShortcuts(store);
   useEditorFeedback(store);
+  useSaveLifecycle(store);
+  useAutoBackup(store);
 
   // The editor is client-only, so window is available. "auto" keeps the canvas roomy on small screens.
   // Until the saved layout has been read, show no side panel (avoids flashing the default one, and a click racing the load).

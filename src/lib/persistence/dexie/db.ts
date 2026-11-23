@@ -39,6 +39,33 @@ export interface FileLinkRow {
   savedAt: number;
 }
 
+export interface SyncLinkRow {
+  projectId: string;
+  providerId: string;
+  remoteId: string;
+  remoteRevision: string;
+  lastSyncedHash: string;
+  lastSyncedAt: number | null;
+  state: string;
+  error?: string;
+  conflictAt?: number;
+}
+
+export interface SyncJobRow {
+  id: string;
+  projectId: string;
+  providerId: string;
+  createdAt: number;
+  attempts: number;
+  nextAttemptAt: number;
+  lastError?: string;
+}
+
+export interface AuthRow {
+  providerId: string;
+  data: unknown;
+}
+
 export interface ThumbnailRow {
   id: string; // project id
   dataUrl: string;
@@ -69,6 +96,9 @@ export class StudioDB extends Dexie {
   brandKits!: EntityTable<BrandKitRow, "id">;
   bulkJobs!: EntityTable<BulkJobRow, "id">;
   fileLinks!: EntityTable<FileLinkRow, "projectId">;
+  syncLinks!: EntityTable<SyncLinkRow, "projectId">;
+  syncJobs!: EntityTable<SyncJobRow, "id">;
+  providerAuth!: EntityTable<AuthRow, "providerId">;
 
   constructor(name = "barnabas-studio") {
     super(name);
@@ -105,6 +135,18 @@ export class StudioDB extends Dexie {
       brandKits: "id",
       bulkJobs: "id, updatedAt",
       fileLinks: "projectId, savedAt",
+    });
+    // v6 (V3 milestone 4): cloud sync tracking and provider credentials. Additive; no existing data changes.
+    this.version(6).stores({
+      projects: "id, kind, updatedAt, name",
+      assets: "id, kind, createdAt",
+      thumbnails: "id",
+      brandKits: "id",
+      bulkJobs: "id, updatedAt",
+      fileLinks: "projectId, savedAt",
+      syncLinks: "projectId, providerId, state",
+      syncJobs: "id, projectId, nextAttemptAt",
+      providerAuth: "providerId",
     });
   }
 }

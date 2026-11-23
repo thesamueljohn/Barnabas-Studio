@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, Check, Keyboard, Loader2, Settings, Magnet, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Cloud, Keyboard, Loader2, Settings, Magnet, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -16,6 +16,7 @@ import { IconAction } from "./icon-action";
 import { ViewMenu } from "./view-menu";
 import { FileMenu } from "./file-menu";
 import { useFileLinks } from "@/lib/tbcs/link-store";
+import { useSync } from "@/lib/sync/store";
 import { SaveTemplateDialog } from "./save-template-dialog";
 
 function ProjectName() {
@@ -56,14 +57,19 @@ function SaveStatus() {
   const error = useEditor((s) => s.saveError);
   return (
     <div role="status" aria-live="polite" data-testid="save-status" data-status={status} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      {status === "unsaved" && (
+        <>
+          <span className="size-2 rounded-full bg-muted-foreground/60" aria-hidden /> Unsaved changes
+        </>
+      )}
       {status === "saving" && (
         <>
-          <Loader2 className="size-3.5 animate-spin" /> Saving…
+          <Loader2 className="size-3.5 animate-spin" /> Saving locally…
         </>
       )}
       {status === "saved" && (
         <>
-          <Check className="size-3.5 text-primary" /> Saved
+          <Check className="size-3.5 text-primary" /> Saved locally
         </>
       )}
       {status === "error" && (
@@ -90,6 +96,55 @@ function FileStatus() {
       <span className="truncate">{link.fileName}</span>
       <span aria-hidden>·</span>
       <span className={dirty ? "text-foreground" : undefined}>{dirty ? "changes not in file" : "file up to date"}</span>
+    </div>
+  );
+}
+
+function CloudStatus() {
+  const id = useEditor((s) => s.project.id);
+  const loaded = useSync((s) => s.loaded);
+  const connection = useSync((s) => s.connection.status);
+  const autoBackup = useSync((s) => s.settings.defaultLocation === "drive-backup");
+  const online = useSync((s) => s.online);
+  const link = useSync((s) => s.links[id]);
+  const dirty = useSync((s) => s.dirty[id]);
+  const busy = useSync((s) => s.busy.has(id) || s.busy.has("*"));
+  if (!loaded || (!link && connection !== "connected")) return null;
+  if (!link && !autoBackup) return null;
+
+  let label: string;
+  let tone = "text-muted-foreground";
+  let action: (() => void) | null = null;
+  if (busy || link?.state === "syncing") label = "Syncing…";
+  else if (link?.state === "conflict") {
+    label = "Conflict detected";
+    tone = "text-destructive";
+    action = () => useSync.getState().openConflict(id);
+  } else if (link?.state === "behind") {
+    label = "Newer version in cloud";
+    tone = "text-foreground";
+    action = () => useSync.getState().openConflict(id);
+  } else if (link?.state === "failed") {
+    label = "Sync failed";
+    tone = "text-destructive";
+  }
+  else if (dirty || !link) label = autoBackup ? (online ? "Cloud sync pending" : "Cloud sync pending (offline)") : "Changes not in cloud";
+  else if (link.state === "pending") label = "Cloud sync pending";
+  else label = "Synced";
+
+  const state = busy ? "syncing" : (link?.state === "synced" || link?.state === undefined) && (dirty || !link) ? "pending" : (link?.state ?? "pending");
+  const text = (
+    <>
+      <Cloud className="size-3.5" aria-hidden /> {label}
+    </>
+  );
+  return action ? (
+    <button type="button" onClick={action} data-testid="cloud-status" data-state={state} className={`hidden items-center gap-1 text-xs underline underline-offset-2 md:flex ${tone}`}>
+      {text}
+    </button>
+  ) : (
+    <div data-testid="cloud-status" data-state={state} title={link?.error ?? (link?.lastSyncedAt ? `Last synced ${new Date(link.lastSyncedAt).toLocaleString()}` : undefined)} className={`hidden items-center gap-1 text-xs md:flex ${tone}`}>
+      {text}
     </div>
   );
 }
@@ -223,6 +278,7 @@ export function TopBar() {
       <ProjectName />
       <SaveStatus />
       <FileStatus />
+      <CloudStatus />
       <div className="mx-1 h-5 w-px bg-border" />
       <IconAction label="Undo" shortcut="Ctrl+Z" disabled={!canUndo} onClick={() => store.getState().undo()}>
         <Undo2 />

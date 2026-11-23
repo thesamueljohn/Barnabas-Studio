@@ -6,7 +6,8 @@ import { reconcileActivePage } from "./commands/pages";
 import type { Command } from "./commands/project";
 import { emptyHistory, pushHistory, redoHistory, undoHistory, type History } from "./history";
 
-export type SaveStatus = "saved" | "saving" | "error";
+/** unsaved = changed, write not started yet (autosave pending) · saving = write in flight · saved = written to this device · error = write failed. */
+export type SaveStatus = "saved" | "unsaved" | "saving" | "error";
 
 export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 4;
@@ -114,7 +115,7 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
     };
 
     const schedule = () => {
-      set({ saveStatus: "saving" });
+      set({ saveStatus: "unsaved" });
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         timer = null;

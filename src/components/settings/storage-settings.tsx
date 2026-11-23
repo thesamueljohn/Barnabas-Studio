@@ -5,6 +5,8 @@ import { HardDrive, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BackupSection } from "./backup-section";
+import { CloudSection } from "./cloud-section";
 import { getAssetRepository, getBulkJobRepository, getProjectRepository } from "@/lib/persistence";
 
 interface Report {
@@ -130,12 +132,15 @@ export function StorageSettings() {
             </dl>
           </section>
 
+          <BackupSection onChanged={refresh} />
+          <CloudSection />
+
           <section aria-label="Where it lives" className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
             <div className="font-medium text-foreground">Where it lives</div>
             <p className="mt-1">
               Designs, uploads, templates, the Brand Kit and bulk jobs are in this browser’s IndexedDB database <code className="rounded bg-muted px-1">barnabas-studio</code>. The offline app copy and background-removal model are in the Cache API. Interface preferences are in <code className="rounded bg-muted px-1">localStorage</code>.
             </p>
-            <p className="mt-2">Saving to a file on your device, and backing up to Google Drive, are planned and not available yet.</p>
+            <p className="mt-2">Files you save with File → Save As are ordinary <code className="rounded bg-muted px-1">.tbcs</code> files on your own disk; the browser doesn’t store them.</p>
           </section>
         </div>
       )}

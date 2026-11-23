@@ -42,7 +42,10 @@ describe("editor store", () => {
     const p = await repo.create(createProject({ width: 100, height: 100 }));
     const store = createEditorStore(p, repo, 0);
     store.getState().dispatch(renameProject("Saved name"));
-    expect(store.getState().saveStatus).toBe("saving");
+    expect(store.getState().saveStatus).toBe("unsaved"); // changed, autosave not started
+    const flushing = store.getState().flush();
+    expect(store.getState().saveStatus).toBe("saving"); // write in flight
+    await flushing;
     await store.getState().flush();
     expect(store.getState().saveStatus).toBe("saved");
     expect((await repo.get(p.id))!.name).toBe("Saved name");

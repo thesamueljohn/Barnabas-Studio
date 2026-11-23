@@ -54,6 +54,7 @@ export const COMMANDS: readonly EditorCommand[] = [
   },
   { id: "saveAs", label: "Save as .tbcs file…", group: "File", chords: [{ keys: ["s"], mod: true, shift: true }], run: (s) => void files().then((m) => m.saveAs(s)) },
   { id: "exportTbcs", label: "Download a .tbcs copy", group: "File", chords: [], run: (s) => void files().then((m) => m.exportCopy(s)) },
+  { id: "syncCloud", label: "Sync with Google Drive", group: "File", chords: [], run: (s) => void import("@/lib/sync/actions").then((m) => m.syncCurrent(s)) },
   { id: "openFile", label: "Open .tbcs file…", group: "File", chords: [{ keys: ["o"], mod: true, shift: false }], run: () => void files().then((m) => m.openFromPicker()) },
   { id: "copy", label: "Copy", group: "Edit", chords: [{ keys: ["c"], mod: true, shift: false }], run: copySelection },
   { id: "cut", label: "Cut", group: "Edit", chords: [{ keys: ["x"], mod: true, shift: false }], run: cutSelection },

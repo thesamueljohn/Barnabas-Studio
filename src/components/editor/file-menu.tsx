@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Download, FileUp, FolderOpen, Save, SaveAll } from "lucide-react";
+import { Clock, Cloud, Download, FileUp, FolderOpen, Save, SaveAll } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
@@ -48,6 +48,7 @@ export function FileMenu() {
     { id: "saveAs", icon: SaveAll, label: "Save as .tbcs file…" },
     { id: "exportTbcs", icon: Download, label: "Download a .tbcs copy" },
     { id: "openFile", icon: FolderOpen, label: "Open .tbcs file…" },
+    { id: "syncCloud", icon: Cloud, label: "Sync with Google Drive" },
   ] as const;
 
   return (

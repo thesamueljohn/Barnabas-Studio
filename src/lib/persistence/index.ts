@@ -3,8 +3,9 @@ import { DexieBulkJobRepository } from "./dexie/bulkJobRepo";
 import { DexieBrandKitRepository } from "./dexie/brandKitRepo";
 import { StudioDB } from "./dexie/db";
 import { DexieFileLinkRepository } from "./dexie/fileLinkRepo";
+import { DexieAuthRepository, DexieSyncRepository } from "./dexie/syncRepo";
 import { DexieProjectRepository } from "./dexie/projectRepo";
-import type { AssetRepository, BrandKitRepository, FileLinkRepository, BulkJobRepository, ProjectRepository, ThumbnailRepository } from "./repository";
+import type { AssetRepository, AuthRepository, BrandKitRepository, SyncRepository, FileLinkRepository, BulkJobRepository, ProjectRepository, ThumbnailRepository } from "./repository";
 
 interface Repos {
   projects: ProjectRepository;
@@ -13,6 +14,8 @@ interface Repos {
   brandKits: BrandKitRepository;
   bulkJobs: BulkJobRepository;
   fileLinks: FileLinkRepository;
+  sync: SyncRepository;
+  auth: AuthRepository;
 }
 
 let repos: Repos | null = null;
@@ -28,6 +31,8 @@ function get(): Repos {
       brandKits: new DexieBrandKitRepository(db),
       bulkJobs: new DexieBulkJobRepository(db),
       fileLinks: new DexieFileLinkRepository(db),
+      sync: new DexieSyncRepository(db),
+      auth: new DexieAuthRepository(db),
     };
   }
   return repos;
@@ -38,7 +43,9 @@ export const getAssetRepository = (): AssetRepository => get().assets;
 export const getThumbnailRepository = (): ThumbnailRepository => get().thumbnails;
 export const getBulkJobRepository = (): BulkJobRepository => get().bulkJobs;
 export const getFileLinkRepository = (): FileLinkRepository => get().fileLinks;
+export const getSyncRepository = (): SyncRepository => get().sync;
+export const getAuthRepository = (): AuthRepository => get().auth;
 export const getBrandKitRepository = (): BrandKitRepository => get().brandKits;
 
-export type { ProjectRepository, ProjectListItem, ProjectQuery, AssetRepository, AssetMeta, AssetRecord, AssetKind, FileLink, FileLinkRepository } from "./repository";
+export type { ProjectRepository, ProjectListItem, ProjectQuery, AssetRepository, AssetMeta, AssetRecord, AssetKind, FileLink, FileLinkRepository, SyncLink, SyncJob, SyncRepository, SyncState, AuthRepository } from "./repository";
 export { StorageError } from "./repository";
