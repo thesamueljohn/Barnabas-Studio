@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAssets } from "@/lib/assets/store";
 import { ensureFontsLoaded, type FontUse } from "@/lib/fonts/registry";
 import type { Page } from "@/lib/document/schema";
 
@@ -26,6 +27,8 @@ export function fontUsesOf(page: Page): FontUse[] {
 export function useFontsVersion(page: Page): number {
   const [version, setVersion] = useState(0);
   const key = JSON.stringify(fontUsesOf(page));
+  // Installing or removing a font changes how the same family name renders, so re-measure.
+  const installedFaces = useAssets((s) => s.fonts.length);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,7 +36,7 @@ export function useFontsVersion(page: Page): number {
     return () => {
       cancelled = true;
     };
-  }, [key]);
+  }, [key, installedFaces]);
 
   return version;
 }

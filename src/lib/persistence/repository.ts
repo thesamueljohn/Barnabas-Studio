@@ -53,6 +53,12 @@ export interface AssetMeta {
   /** Images only: natural pixel size (SVG: viewBox/width/height, or 512 fallback). */
   width?: number;
   height?: number;
+  /** Fonts only. Uploaded fonts leave these unset; Google Fonts faces carry one row per weight/style/subset. */
+  fontSource?: "upload" | "google";
+  fontWeight?: number;
+  fontItalic?: boolean;
+  fontSubset?: string;
+  fontUnicodeRange?: string;
 }
 
 export interface AssetRecord extends AssetMeta {

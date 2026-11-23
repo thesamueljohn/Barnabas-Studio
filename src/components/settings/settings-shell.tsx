@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Database, Palette } from "lucide-react";
+import { ArrowLeft, Database, Palette, Type } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
   { href: "/settings/appearance", label: "Appearance", icon: Palette },
+  { href: "/settings/fonts", label: "Fonts", icon: Type },
   { href: "/settings/storage", label: "Storage", icon: Database },
 ] as const;
 

@@ -5,6 +5,7 @@ import { Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ResizeHandle } from "@/components/workspace/resize-handle";
 import { effectivePanel, useWorkspace } from "@/lib/workspace/store";
+import { MissingFontsBanner } from "./missing-fonts-banner";
 import { LeftPanel } from "./left-panel";
 import { LeftRail } from "./left-rail";
 import { PageStrip } from "./page-strip";
@@ -25,7 +26,8 @@ export function EditorShell() {
   useEditorFeedback(store);
 
   // The editor is client-only, so window is available. "auto" keeps the canvas roomy on small screens.
-  const panel = effectivePanel(ws.panel, typeof window === "undefined" ? 1280 : window.innerWidth);
+  // Until the saved layout has been read, show no side panel (avoids flashing the default one, and a click racing the load).
+  const panel = !ws.loaded ? null : effectivePanel(ws.panel, typeof window === "undefined" ? 1280 : window.innerWidth);
   const chrome = !ws.focus;
 
   return (
@@ -40,6 +42,7 @@ export function EditorShell() {
           </>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
+          {chrome && <MissingFontsBanner />}
           <Workspace />
           {chrome && ws.pageStrip && <PageStrip />}
         </div>

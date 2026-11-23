@@ -116,7 +116,7 @@ function makeWorld(buildId = "v1", assets = ["/_next/static/a.js", "/_next/stati
   const html = (text: string, status = 200) => new Response(text, { status, headers: { "content-type": "text/html" } });
   const serveAll = () => {
     for (const a of assets) network.set(a, new Response(`asset ${a}`));
-    for (const p of ["/", "/templates", "/brand", "/bulk", "/settings/appearance", "/settings/storage", "/design/_shell", "/bulk/_shell"]) network.set(p, html(`page ${p}`));
+    for (const p of ["/", "/templates", "/brand", "/bulk", "/settings/appearance", "/settings/fonts", "/settings/storage", "/design/_shell", "/bulk/_shell"]) network.set(p, html(`page ${p}`));
   };
   const nav = (path: string, method = "GET") =>
     fire("fetch", { request: Object.assign(new Req(path, { method }), {}) as unknown as Request });
@@ -140,7 +140,7 @@ describe("service worker behaviour", () => {
     await w.fire("install");
     const cache = w.stores.get("barnabas-shell-v1")!;
     expect([...cache.keys()].map((k) => new URL(k).pathname).sort()).toEqual(
-      ["/", "/_next/static/a.js", "/_next/static/b.css", "/bulk", "/bulk/_shell", "/brand", "/design/_shell", "/settings/appearance", "/settings/storage", "/templates"].sort(),
+      ["/", "/_next/static/a.js", "/_next/static/b.css", "/bulk", "/bulk/_shell", "/brand", "/design/_shell", "/settings/appearance", "/settings/fonts", "/settings/storage", "/templates"].sort(),
     );
     expect(w.sandbox.self.skipWaiting).toHaveBeenCalled();
   });

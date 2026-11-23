@@ -217,7 +217,7 @@ test.describe("crop mode", () => {
     await page.mouse.up();
     await page.keyboard.press("Escape");
     await expect(toolbar).toHaveCount(0);
-    await page.getByRole("main", { name: "Canvas" }).click({ position: { x: 3, y: 3 } });
+    await page.getByRole("main", { name: "Canvas" }).click({ position: { x: 14, y: 14 } });
     await page.getByRole("tab", { name: "Layers" }).click();
     await page.getByRole("button", { name: /Select layer pic/ }).click();
     await page.getByRole("tab", { name: "Design" }).click();

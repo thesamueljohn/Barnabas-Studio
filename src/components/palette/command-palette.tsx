@@ -1,5 +1,6 @@
 "use client";
 
+import { useFontLibrary } from "@/components/fonts/font-library-store";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -127,7 +128,8 @@ function PaletteBody({ close }: { close: () => void }) {
       { id: "density", group: "Settings", label: density === "compact" ? "Use comfortable density" : "Use compact density", keywords: "spacing size", run: () => useAppearance.getState().update({ density: density === "compact" ? "comfortable" : "compact" }) },
       { id: "save-as", group: "File", label: "Save As…", keywords: "tbcs file", disabled: SOON, run: () => undefined },
       { id: "export-tbcs", group: "File", label: "Export editable project (.tbcs)", disabled: SOON, run: () => undefined },
-      { id: "fonts", group: "Fonts", label: "Open font library", keywords: "google fonts typography", disabled: SOON, run: () => undefined },
+      { id: "fonts", group: "Fonts", label: "Open font library", keywords: "google fonts typography install", run: () => useFontLibrary.getState().show() },
+      { id: "go-fonts", group: "Settings", label: "Font settings", keywords: "installed google fonts remove", run: go("/settings/fonts") },
     );
     for (const p of projects) list.push({ id: `open-${p.id}`, group: "Open project", label: `Open: ${p.name}`, keywords: `${p.width}x${p.height} ${p.kind}`, run: go(`/design/${p.id}`) });
     return list;

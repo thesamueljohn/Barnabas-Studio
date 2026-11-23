@@ -333,7 +333,8 @@ test.describe("uploads and backgrounds", () => {
 
     // Survives reload, including the asset library.
     await page.reload();
-    await page.getByRole("button", { name: "Uploads" }).click();
+    // The chosen side panel is remembered across reloads, so Uploads is already open.
+    await expect(page.getByRole("complementary", { name: "Uploads" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Use logo" })).toBeVisible();
     await page.getByRole("tab", { name: "Layers" }).click();
     await expect(page.getByRole("button", { name: "Select layer logo" })).toBeVisible();

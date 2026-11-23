@@ -30,6 +30,13 @@ async function newDesign(page: Page) {
   await page.waitForURL(/\/design\/.+/);
   await expect(page.getByTestId("page-frame")).toBeVisible();
 }
+/** Ctrl+K only works once the app has hydrated, so retry until the palette is really open. */
+async function openPalette(page: Page) {
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("combobox", { name: "Search commands" })).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+}
 const focusCanvas = (page: Page) => page.getByRole("main", { name: "Canvas" }).focus();
 
 test.describe("settings and themes", () => {
@@ -194,7 +201,7 @@ test.describe("themes never touch the user's designs", () => {
     expect(lightPx.rect).toEqual([47, 111, 94, 255]);
     const frameLight = await page.getByTestId("page-frame").evaluate((el) => getComputedStyle(el).backgroundColor);
 
-    await page.keyboard.press("Control+k");
+    await openPalette(page);
     await page.getByRole("combobox", { name: "Search commands" }).fill("dark theme");
     await page.keyboard.press("Enter");
     await expect.poll(() => html(page, "data-theme")).toBe("dark");
@@ -286,19 +293,19 @@ test.describe("command palette", () => {
     await page.getByLabel("Design name").press("Enter");
     await expect(page.getByTestId("save-status")).toHaveAttribute("data-status", "saved");
     await page.goto("/");
-    await page.keyboard.press("Control+k");
+    await openPalette(page);
     await page.getByRole("combobox", { name: "Search commands" }).fill("open palette");
     await page.getByRole("option", { name: /Open: Palette target/ }).click();
     await expect(page).toHaveURL(/\/design\/.+/);
     await expect(page.getByLabel("Design name")).toHaveValue("Palette target");
 
-    await page.keyboard.press("Control+k");
+    await openPalette(page);
     await page.getByRole("combobox", { name: "Search commands" }).fill("new story");
     await page.keyboard.press("Enter");
     await page.waitForURL(/\/design\/.+/);
     await expect(page.locator('[data-testid="canvas-size"]:visible')).toHaveText("1080 × 1920 px");
 
-    await page.keyboard.press("Control+k");
+    await openPalette(page);
     await page.getByRole("combobox", { name: "Search commands" }).fill("template announcement");
     await page.keyboard.press("Enter");
     await page.waitForURL(/\/design\/.+/);
@@ -320,24 +327,24 @@ test.describe("command palette", () => {
 
     // Show layers, export, shortcuts, zoom
     await page.getByRole("tab", { name: "Design" }).click();
-    await page.keyboard.press("Control+k");
+    await openPalette(page);
     await page.getByRole("combobox", { name: "Search commands" }).fill("show layers");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("tab", { name: "Layers" })).toHaveAttribute("aria-selected", "true");
 
-    await page.keyboard.press("Control+k");
+    await openPalette(page);
     await page.getByRole("combobox", { name: "Search commands" }).fill("export");
     await page.getByRole("option", { name: /^Export…/ }).click();
     await expect(page.getByRole("dialog", { name: "Export" })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await page.keyboard.press("Control+k");
+    await openPalette(page);
     await page.getByRole("combobox", { name: "Search commands" }).fill("keyboard shortcuts");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await page.keyboard.press("Control+k");
+    await openPalette(page);
     await page.getByRole("combobox", { name: "Search commands" }).fill("zoom to 100");
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("zoom-label")).toHaveText("100%");
@@ -345,9 +352,9 @@ test.describe("command palette", () => {
 
   test("unbuilt commands are listed honestly and do nothing", async ({ page }) => {
     await page.goto("/");
-    await page.keyboard.press("Control+k");
-    await page.getByRole("combobox", { name: "Search commands" }).fill("font library");
-    const option = page.getByRole("option", { name: /Open font library/ });
+    await openPalette(page);
+    await page.getByRole("combobox", { name: "Search commands" }).fill("save as");
+    const option = page.getByRole("option", { name: /Save As/ });
     await expect(option).toHaveAttribute("aria-disabled", "true");
     await expect(option).toContainText("Coming in a later milestone");
     await page.keyboard.press("Enter");

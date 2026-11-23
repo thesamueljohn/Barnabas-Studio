@@ -11,6 +11,7 @@ const toMeta = (row: AssetRow): AssetMeta => ({
   createdAt: row.createdAt,
   width: row.width,
   height: row.height,
+  ...(row.fontSource ? { fontSource: row.fontSource, fontWeight: row.fontWeight, fontItalic: row.fontItalic, fontSubset: row.fontSubset, fontUnicodeRange: row.fontUnicodeRange } : {}),
 });
 
 async function guard<T>(action: string, fn: () => Promise<T>): Promise<T> {

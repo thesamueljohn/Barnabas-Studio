@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { Info, Type } from "lucide-react";
+import { Info, Library, Type } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useFontLibrary } from "@/components/fonts/font-library-store";
 import { useAssets } from "@/lib/assets/store";
 import { resolveFontFamily } from "@/lib/fonts/registry";
 import { DND_MIME, insertDescriptor, type InsertDescriptor } from "@/lib/editor/insert";
@@ -21,7 +23,7 @@ export function TextPanel() {
   const status = useAssets((s) => s.status);
   const load = useAssets((s) => s.load);
   const addFont = useAssets((s) => s.addFont);
-  const remove = useAssets((s) => s.remove);
+  const removeFamily = useAssets((s) => s.removeFamily);
 
   useEffect(() => {
     if (status === "idle") void load();
@@ -58,12 +60,15 @@ export function TextPanel() {
           <Info className="mt-0.5 size-3.5 shrink-0" />
           TTF, OTF, WOFF or WOFF2. Only upload fonts you’re licensed to use in designs and exports; many fonts restrict embedding or commercial use. Fonts stay in this browser.
         </p>
-        {fonts.map((f) => (
-          <div key={f.id} className="flex items-center justify-between rounded-lg border px-3 py-2">
+        <Button variant="outline" size="sm" onClick={() => useFontLibrary.getState().show()}>
+          <Library /> Browse Google Fonts
+        </Button>
+        {fonts.filter((f, i) => fonts.findIndex((g) => g.name === f.name) === i).map((f) => (
+          <div key={f.name} className="flex items-center justify-between rounded-lg border px-3 py-2">
             <span className="truncate text-sm" style={{ fontFamily: resolveFontFamily(f.name) }}>
               {f.name}
             </span>
-            <button type="button" aria-label={`Remove font ${f.name}`} onClick={() => void remove(f)} className="text-xs text-muted-foreground hover:text-destructive">
+            <button type="button" aria-label={`Remove font ${f.name}`} onClick={() => void removeFamily(f.name)} className="text-xs text-muted-foreground hover:text-destructive">
               Remove
             </button>
           </div>

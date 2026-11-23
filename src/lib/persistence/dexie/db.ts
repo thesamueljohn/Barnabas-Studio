@@ -22,6 +22,11 @@ export interface AssetRow {
   createdAt: number;
   width?: number;
   height?: number;
+  fontSource?: "upload" | "google";
+  fontWeight?: number;
+  fontItalic?: boolean;
+  fontSubset?: string;
+  fontUnicodeRange?: string;
   blob: Blob;
 }
 

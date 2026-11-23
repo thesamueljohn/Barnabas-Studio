@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { uiDisplay, uiSans } from "@/lib/fonts/ui";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { FontLibraryDialog } from "@/components/fonts/font-library-dialog";
 import { CommandPalette } from "@/components/palette/command-palette";
 import { AppearanceSync } from "@/components/appearance/appearance-sync";
 import { BOOT_SCRIPT } from "@/lib/appearance/boot";
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ServiceWorkerRegistrar />
         <AppearanceSync />
         <CommandPalette />
+        <FontLibraryDialog />
       </body>
     </html>
   );

@@ -15,6 +15,7 @@ interface Report {
   templates: number;
   images: number;
   fonts: number;
+  googleFonts: number;
   bulkJobs: number;
   appCopy: boolean;
   model: boolean;
@@ -33,7 +34,8 @@ async function gather(): Promise<Report> {
     projects: all.filter((p) => p.kind !== "template").length,
     templates: all.filter((p) => p.kind === "template").length,
     images: images.length,
-    fonts: fonts.length,
+    fonts: new Set(fonts.filter((f) => f.fontSource !== "google").map((f) => f.name)).size,
+    googleFonts: new Set(fonts.filter((f) => f.fontSource === "google").map((f) => f.name)).size,
     bulkJobs: jobs.length,
     appCopy: names.some((n) => n.startsWith("barnabas-shell-")),
     model: names.some((n) => n.startsWith("barnabas-bgremoval-")),
@@ -109,6 +111,7 @@ export function StorageSettings() {
                 ["Templates", report.templates],
                 ["Uploaded images", report.images],
                 ["Uploaded fonts", report.fonts],
+                ["Google Fonts installed", report.googleFonts],
                 ["Bulk jobs", report.bulkJobs],
               ].map(([k, v]) => (
                 <div key={String(k)}>
