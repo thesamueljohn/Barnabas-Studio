@@ -1,5 +1,6 @@
 "use client";
 
+import { openFromPicker } from "@/lib/tbcs/actions";
 import { useFontLibrary } from "@/components/fonts/font-library-store";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -126,8 +127,8 @@ function PaletteBody({ close }: { close: () => void }) {
       { id: "theme-toggle", group: "Settings", label: resolved === "dark" ? "Switch to light theme" : "Switch to dark theme", keywords: "toggle theme dark light mode", run: () => useAppearance.getState().update({ theme: resolved === "dark" ? "light" : "dark" }) },
       { id: "theme-system", group: "Settings", label: "Use system theme", run: () => useAppearance.getState().update({ theme: "system" }) },
       { id: "density", group: "Settings", label: density === "compact" ? "Use comfortable density" : "Use compact density", keywords: "spacing size", run: () => useAppearance.getState().update({ density: density === "compact" ? "comfortable" : "compact" }) },
-      { id: "save-as", group: "File", label: "Save As…", keywords: "tbcs file", disabled: SOON, run: () => undefined },
-      { id: "export-tbcs", group: "File", label: "Export editable project (.tbcs)", disabled: SOON, run: () => undefined },
+      ...(editor ? [] : [{ id: "open-tbcs", group: "File", label: "Open .tbcs file…", keywords: "project import open file", run: () => void openFromPicker() }]),
+      { id: "connect-drive", group: "File", label: "Connect Google Drive…", keywords: "cloud backup storage sync", disabled: SOON, run: () => undefined },
       { id: "fonts", group: "Fonts", label: "Open font library", keywords: "google fonts typography install", run: () => useFontLibrary.getState().show() },
       { id: "go-fonts", group: "Settings", label: "Font settings", keywords: "installed google fonts remove", run: go("/settings/fonts") },
     );

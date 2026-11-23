@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Boxes, FolderOpen, Settings, LayoutTemplate, Palette, Search, TriangleAlert } from "lucide-react";
+import { Boxes, FileUp, FolderOpen, Settings, LayoutTemplate, Palette, Search, TriangleAlert } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProjects, useThumbnails } from "@/hooks/use-projects";
 import type { ProjectKind } from "@/lib/document/schema";
 import { OfflineStatus } from "@/components/pwa/offline-status";
+import { openFromPicker } from "@/lib/tbcs/actions";
 import { NewDesignSection } from "./new-design";
 import { ProjectCard } from "./project-card";
 
@@ -46,6 +47,9 @@ export function Dashboard() {
           <Link href="/settings/appearance" aria-label="Settings" title="Settings" className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <Settings />
           </Link>
+          <button type="button" onClick={() => void openFromPicker()} className={buttonVariants({ variant: "outline" })}>
+            <FileUp /> Open .tbcs file
+          </button>
           <Link href="/brand" className={buttonVariants({ variant: "outline" })}>
             <Palette /> Brand Kit
           </Link>

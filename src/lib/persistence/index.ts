@@ -2,8 +2,9 @@ import { DexieAssetRepository, DexieThumbnailRepository } from "./dexie/assetRep
 import { DexieBulkJobRepository } from "./dexie/bulkJobRepo";
 import { DexieBrandKitRepository } from "./dexie/brandKitRepo";
 import { StudioDB } from "./dexie/db";
+import { DexieFileLinkRepository } from "./dexie/fileLinkRepo";
 import { DexieProjectRepository } from "./dexie/projectRepo";
-import type { AssetRepository, BrandKitRepository, BulkJobRepository, ProjectRepository, ThumbnailRepository } from "./repository";
+import type { AssetRepository, BrandKitRepository, FileLinkRepository, BulkJobRepository, ProjectRepository, ThumbnailRepository } from "./repository";
 
 interface Repos {
   projects: ProjectRepository;
@@ -11,6 +12,7 @@ interface Repos {
   thumbnails: ThumbnailRepository;
   brandKits: BrandKitRepository;
   bulkJobs: BulkJobRepository;
+  fileLinks: FileLinkRepository;
 }
 
 let repos: Repos | null = null;
@@ -25,6 +27,7 @@ function get(): Repos {
       thumbnails: new DexieThumbnailRepository(db),
       brandKits: new DexieBrandKitRepository(db),
       bulkJobs: new DexieBulkJobRepository(db),
+      fileLinks: new DexieFileLinkRepository(db),
     };
   }
   return repos;
@@ -34,7 +37,8 @@ export const getProjectRepository = (): ProjectRepository => get().projects;
 export const getAssetRepository = (): AssetRepository => get().assets;
 export const getThumbnailRepository = (): ThumbnailRepository => get().thumbnails;
 export const getBulkJobRepository = (): BulkJobRepository => get().bulkJobs;
+export const getFileLinkRepository = (): FileLinkRepository => get().fileLinks;
 export const getBrandKitRepository = (): BrandKitRepository => get().brandKits;
 
-export type { ProjectRepository, ProjectListItem, ProjectQuery, AssetRepository, AssetMeta, AssetRecord, AssetKind } from "./repository";
+export type { ProjectRepository, ProjectListItem, ProjectQuery, AssetRepository, AssetMeta, AssetRecord, AssetKind, FileLink, FileLinkRepository } from "./repository";
 export { StorageError } from "./repository";

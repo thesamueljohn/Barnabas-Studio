@@ -2,7 +2,8 @@ import {
   alignSelection, copySelection, copyStyle, cutSelection, distributeSelection, pasteStyle, toggleLockSelection, deleteSelection, duplicateSelection, escapeSelection, groupSelection,
   nudgeSelection, pasteClipboard, reorderSelection, selectAll, ungroupSelection,
 } from "./actions";
-import { toast } from "sonner";
+// Loaded on demand: it pulls in the font catalog (next/font) and file code that the command table itself doesn't need.
+const files = () => import("@/lib/tbcs/actions");
 import { useWorkspace } from "@/lib/workspace/store";
 import { zoomOf } from "./selectors";
 import { nextZoom, type EditorStore } from "./store";
@@ -48,9 +49,12 @@ export const COMMANDS: readonly EditorCommand[] = [
     label: "Save now",
     group: "File",
     chords: [{ keys: ["s"], mod: true, shift: false }],
-    // Autosave already writes to this device; this forces the write now and confirms it (and stops the browser's own "save page" dialog).
-    run: (s) => void s.getState().flush().then(() => (s.getState().saveStatus === "saved" ? toast.success("Saved on this device.", { id: "save-now", duration: 1500 }) : undefined)),
+    // Writes to this device now and, if the design is linked to a .tbcs file, to that file too (see lib/tbcs/actions.ts).
+    run: (s) => void files().then((m) => m.saveNow(s)),
   },
+  { id: "saveAs", label: "Save as .tbcs file…", group: "File", chords: [{ keys: ["s"], mod: true, shift: true }], run: (s) => void files().then((m) => m.saveAs(s)) },
+  { id: "exportTbcs", label: "Download a .tbcs copy", group: "File", chords: [], run: (s) => void files().then((m) => m.exportCopy(s)) },
+  { id: "openFile", label: "Open .tbcs file…", group: "File", chords: [{ keys: ["o"], mod: true, shift: false }], run: () => void files().then((m) => m.openFromPicker()) },
   { id: "copy", label: "Copy", group: "Edit", chords: [{ keys: ["c"], mod: true, shift: false }], run: copySelection },
   { id: "cut", label: "Cut", group: "Edit", chords: [{ keys: ["x"], mod: true, shift: false }], run: cutSelection },
   { id: "paste", label: "Paste", group: "Edit", chords: [{ keys: ["v"], mod: true, shift: false }], run: pasteClipboard },

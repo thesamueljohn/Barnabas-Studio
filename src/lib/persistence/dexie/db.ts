@@ -30,6 +30,15 @@ export interface AssetRow {
   blob: Blob;
 }
 
+/** A project's link to a `.tbcs` file the user saved (Chromium keeps the handle so Save can rewrite it). */
+export interface FileLinkRow {
+  projectId: string;
+  fileName: string;
+  /** FileSystemFileHandle where the browser supports it; absent for download-only browsers. */
+  handle?: unknown;
+  savedAt: number;
+}
+
 export interface ThumbnailRow {
   id: string; // project id
   dataUrl: string;
@@ -59,6 +68,7 @@ export class StudioDB extends Dexie {
   thumbnails!: EntityTable<ThumbnailRow, "id">;
   brandKits!: EntityTable<BrandKitRow, "id">;
   bulkJobs!: EntityTable<BulkJobRow, "id">;
+  fileLinks!: EntityTable<FileLinkRow, "projectId">;
 
   constructor(name = "barnabas-studio") {
     super(name);
@@ -86,6 +96,15 @@ export class StudioDB extends Dexie {
       thumbnails: "id",
       brandKits: "id",
       bulkJobs: "id, updatedAt",
+    });
+    // v5 (V3 milestone 3): links between projects and saved .tbcs files. Additive; no existing data changes.
+    this.version(5).stores({
+      projects: "id, kind, updatedAt, name",
+      assets: "id, kind, createdAt",
+      thumbnails: "id",
+      brandKits: "id",
+      bulkJobs: "id, updatedAt",
+      fileLinks: "projectId, savedAt",
     });
   }
 }

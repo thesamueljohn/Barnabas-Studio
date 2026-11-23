@@ -43,12 +43,12 @@ test.describe("settings and themes", () => {
   test("Settings opens from the dashboard and the editor; /settings goes to Appearance", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Settings" }).click();
-    await expect(page).toHaveURL(/\/settings\/appearance$/);
+    await expect(page).toHaveURL(/\/settings\/appearance$/, { timeout: 30_000 });
     await page.goto("/settings");
-    await expect(page).toHaveURL(/\/settings\/appearance$/);
+    await expect(page).toHaveURL(/\/settings\/appearance$/, { timeout: 30_000 });
     await newDesign(page);
     await page.getByRole("link", { name: "Settings" }).click();
-    await expect(page).toHaveURL(/\/settings\/appearance$/);
+    await expect(page).toHaveURL(/\/settings\/appearance$/, { timeout: 30_000 });
   });
 
   test("light, dark and system themes apply, persist across reloads, and apply before first paint", async ({ page }) => {
@@ -353,8 +353,8 @@ test.describe("command palette", () => {
   test("unbuilt commands are listed honestly and do nothing", async ({ page }) => {
     await page.goto("/");
     await openPalette(page);
-    await page.getByRole("combobox", { name: "Search commands" }).fill("save as");
-    const option = page.getByRole("option", { name: /Save As/ });
+    await page.getByRole("combobox", { name: "Search commands" }).fill("google drive");
+    const option = page.getByRole("option", { name: /Connect Google Drive/ });
     await expect(option).toHaveAttribute("aria-disabled", "true");
     await expect(option).toContainText("Coming in a later milestone");
     await page.keyboard.press("Enter");

@@ -73,6 +73,23 @@ export interface AssetRepository {
   remove(id: string): Promise<void>;
 }
 
+export interface FileLink {
+  projectId: string;
+  fileName: string;
+  /** A FileSystemFileHandle where supported (opaque to everything but lib/tbcs/files.ts). */
+  handle?: unknown;
+  savedAt: number;
+}
+
+/** Which projects are linked to a saved `.tbcs` file on disk, and when it was last written. */
+export interface FileLinkRepository {
+  get(projectId: string): Promise<FileLink | null>;
+  put(link: FileLink): Promise<void>;
+  /** Most recently saved first. */
+  list(limit?: number): Promise<FileLink[]>;
+  remove(projectId: string): Promise<void>;
+}
+
 export interface BulkJobListItem {
   id: string;
   name: string;

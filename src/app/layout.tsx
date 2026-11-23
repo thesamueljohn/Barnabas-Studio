@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { uiDisplay, uiSans } from "@/lib/fonts/ui";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { DropToOpen } from "@/components/files/drop-open";
+import { NavRegistrar } from "@/components/files/nav-registrar";
 import { FontLibraryDialog } from "@/components/fonts/font-library-dialog";
 import { CommandPalette } from "@/components/palette/command-palette";
 import { AppearanceSync } from "@/components/appearance/appearance-sync";
@@ -32,6 +34,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AppearanceSync />
         <CommandPalette />
         <FontLibraryDialog />
+        <NavRegistrar />
+        <DropToOpen />
       </body>
     </html>
   );

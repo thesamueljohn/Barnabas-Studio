@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, Check, Keyboard, Loader2, Settings, Magnet, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import { ExportDialog } from "./export-dialog";
 import { OfflineStatus } from "@/components/pwa/offline-status";
 import { IconAction } from "./icon-action";
 import { ViewMenu } from "./view-menu";
+import { FileMenu } from "./file-menu";
+import { useFileLinks } from "@/lib/tbcs/link-store";
 import { SaveTemplateDialog } from "./save-template-dialog";
 
 function ProjectName() {
@@ -69,6 +71,25 @@ function SaveStatus() {
           <AlertCircle className="size-3.5" /> Not saved
         </span>
       )}
+    </div>
+  );
+}
+
+function FileStatus() {
+  const id = useEditor((s) => s.project.id);
+  const project = useEditor((s) => s.project);
+  const link = useFileLinks((s) => s.links[id]);
+  useEffect(() => {
+    void useFileLinks.getState().load(id);
+  }, [id]);
+  if (!link) return null;
+  // Unchanged since it was last written = same project object (commands never mutate); after a reload we only know the timestamps.
+  const dirty = link.savedProject ? project !== link.savedProject : project.updatedAt > link.savedAt;
+  return (
+    <div data-testid="file-status" data-dirty={dirty} title={`Linked file: ${link.fileName}`} className="hidden max-w-56 items-center gap-1 truncate text-xs text-muted-foreground lg:flex">
+      <span className="truncate">{link.fileName}</span>
+      <span aria-hidden>·</span>
+      <span className={dirty ? "text-foreground" : undefined}>{dirty ? "changes not in file" : "file up to date"}</span>
     </div>
   );
 }
@@ -198,8 +219,10 @@ export function TopBar() {
         </TooltipTrigger>
         <TooltipContent>Back to dashboard</TooltipContent>
       </Tooltip>
+      <FileMenu />
       <ProjectName />
       <SaveStatus />
+      <FileStatus />
       <div className="mx-1 h-5 w-px bg-border" />
       <IconAction label="Undo" shortcut="Ctrl+Z" disabled={!canUndo} onClick={() => store.getState().undo()}>
         <Undo2 />
