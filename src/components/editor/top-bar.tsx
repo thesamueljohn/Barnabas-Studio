@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { AlertCircle, ArrowLeft, Check, Cloud, Keyboard, Loader2, Settings, Magnet, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -109,13 +110,20 @@ function CloudStatus() {
   const link = useSync((s) => s.links[id]);
   const dirty = useSync((s) => s.dirty[id]);
   const busy = useSync((s) => s.busy.has(id) || s.busy.has("*"));
-  if (!loaded || (!link && connection !== "connected")) return null;
-  if (!link && !autoBackup) return null;
+  if (!loaded) return null;
+  const expired = connection === "expired" && (!!link || autoBackup);
+  if (!expired && (!link && connection !== "connected")) return null;
+  if (!expired && !link && !autoBackup) return null;
 
   let label: string;
   let tone = "text-muted-foreground";
   let action: (() => void) | null = null;
-  if (busy || link?.state === "syncing") label = "Syncing…";
+  if (expired) {
+    // Google's hour-long sign-in ran out. Local saving is unaffected; one click (a user gesture, so the pop-up is allowed) fixes it.
+    label = "Reconnect Google Drive";
+    tone = "text-foreground";
+    action = () => void useSync.getState().connect().then((problem) => problem && toast.error(problem));
+  } else if (busy || link?.state === "syncing") label = "Syncing…";
   else if (link?.state === "conflict") {
     label = "Conflict detected";
     tone = "text-destructive";
@@ -132,7 +140,7 @@ function CloudStatus() {
   else if (link.state === "pending") label = "Cloud sync pending";
   else label = "Synced";
 
-  const state = busy ? "syncing" : (link?.state === "synced" || link?.state === undefined) && (dirty || !link) ? "pending" : (link?.state ?? "pending");
+  const state = expired ? "expired" : busy ? "syncing" : (link?.state === "synced" || link?.state === undefined) && (dirty || !link) ? "pending" : (link?.state ?? "pending");
   const text = (
     <>
       <Cloud className="size-3.5" aria-hidden /> {label}

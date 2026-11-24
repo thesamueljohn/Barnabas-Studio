@@ -27,21 +27,12 @@ export function CloudSection() {
   const jobs = useSync((s) => s.jobs);
   const names = useSync((s) => s.names);
   const busy = useSync((s) => s.busy);
-  // Text being typed; null = show the saved value.
-  const [draftId, setClientId] = useState<string | null>(null);
-  const [draftUrl, setTokenUrl] = useState<string | null>(null);
-  const clientId = draftId ?? settings.googleClientId;
-  const tokenUrl = draftUrl ?? settings.googleTokenUrl;
 
   useEffect(() => {
     void useSync.getState().load();
   }, []);
 
   if (!loaded) return null; // client-only below this line, so reading `location` is safe
-  const redirect = `${location.origin}${REDIRECT_PATH}`;
-  const clean = sanitizeStorageSettings({ googleClientId: clientId, googleTokenUrl: tokenUrl });
-  const clientIdInvalid = clientId.trim() !== "" && clean.googleClientId === "";
-  const tokenUrlInvalid = tokenUrl.trim() !== "" && clean.googleTokenUrl === "";
   const configured = connection.status !== "unconfigured";
   const connected = connection.status === "connected";
   const rows = Object.values(links).filter((l): l is NonNullable<typeof l> => !!l);
@@ -86,42 +77,18 @@ export function CloudSection() {
           {connected ? <Cloud className="size-4" aria-hidden /> : <CloudOff className="size-4" aria-hidden />} Google Drive
         </div>
         <p data-testid="drive-status" data-status={connection.status} className="mt-1 text-sm">
-          {connection.status === "unconfigured" && "Not set up. Add your own Google OAuth client ID below to enable it."}
+          {connection.status === "unconfigured" && "Not set up in this build. Add a Google client ID under Advanced below to enable it."}
           {connection.status === "disconnected" && "Not connected."}
           {connection.status === "connected" && `Connected${connection.account ? ` as ${connection.account}` : ""}. Files go in a “${connection.folderName}” folder that this app creates.`}
           {connection.status === "expired" && connection.reason}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Barnabas Studio asks Google for the narrowest permission (<code className="rounded bg-muted px-1">drive.file</code>): it can only see files it created, never the rest of your Drive. Sign-in tokens are kept on this device only. Offline, changes are saved here and synced later.
+          Barnabas Studio asks Google for the narrowest permission (<code className="rounded bg-muted px-1">drive.file</code>): it can only see files it created, never the rest of your Drive. Click Connect and sign in with Google; there is nothing to set up. Sign-in lasts about an hour, then Reconnect with one click (your changes stay safe on this device meanwhile). Sign-in tokens are kept on this device only. Offline, changes are saved here and synced later.
         </p>
 
         <div className="mt-4 grid gap-3">
-          <label className="grid gap-1 text-sm">
-            <span className="font-medium">Google OAuth client ID</span>
-            <Input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="1234567890-abc.apps.googleusercontent.com" aria-label="Google OAuth client ID" aria-invalid={clientIdInvalid} spellCheck={false} />
-            {clientIdInvalid && <span className="text-xs text-destructive">That doesn’t look like a Google client ID (it ends in .apps.googleusercontent.com).</span>}
-          </label>
-          <label className="grid gap-1 text-sm">
-            <span className="font-medium">Token exchange URL (optional)</span>
-            <Input value={tokenUrl} onChange={(e) => setTokenUrl(e.target.value)} placeholder="https://your-server.example.com/google/token" aria-label="Token exchange URL" aria-invalid={tokenUrlInvalid} spellCheck={false} />
-            {tokenUrlInvalid && <span className="text-xs text-destructive">Must start with https://</span>}
-            <span className="text-xs text-muted-foreground">Only needed if Google insists on a client secret for your OAuth client. That secret then lives on your own server, never in this app.</span>
-          </label>
-          <div className="text-xs text-muted-foreground">
-            Authorised redirect URI to register in Google Cloud: <code className="rounded bg-muted px-1 select-all" data-testid="redirect-uri">{redirect}</code>
-          </div>
+          <AdvancedGoogle />
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              disabled={clientIdInvalid || tokenUrlInvalid || (clean.googleClientId === settings.googleClientId && clean.googleTokenUrl === settings.googleTokenUrl)}
-              onClick={() => {
-                useSync.getState().setSettings({ googleClientId: clean.googleClientId, googleTokenUrl: clean.googleTokenUrl });
-                setClientId(null);
-                setTokenUrl(null);
-              }}
-            >
-              Save settings
-            </Button>
             {connected ? (
               <Button variant="outline" onClick={() => void useSync.getState().disconnect()}>
                 Disconnect
@@ -194,5 +161,56 @@ export function CloudSection() {
         </ul>
       </section>
     </div>
+  );
+}
+
+/** Own Google client / token server: for self-hosting or a build with no shared client ID. Not needed otherwise. */
+function AdvancedGoogle() {
+  const settings = useSync((s) => s.settings);
+  const unconfigured = useSync((s) => s.connection.status === "unconfigured");
+  // Text being typed; null = show the saved value.
+  const [draftId, setClientId] = useState<string | null>(null);
+  const [draftUrl, setTokenUrl] = useState<string | null>(null);
+  const clientId = draftId ?? settings.googleClientId;
+  const tokenUrl = draftUrl ?? settings.googleTokenUrl;
+  const redirect = `${location.origin}${REDIRECT_PATH}`;
+  const clean = sanitizeStorageSettings({ googleClientId: clientId, googleTokenUrl: tokenUrl });
+  const clientIdInvalid = clientId.trim() !== "" && clean.googleClientId === "";
+  const tokenUrlInvalid = tokenUrl.trim() !== "" && clean.googleTokenUrl === "";
+  const [open, setOpen] = useState(unconfigured);
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="rounded-lg border p-3" data-testid="drive-advanced">
+      <summary className="cursor-pointer text-sm font-medium">Advanced: use your own Google client</summary>
+      <div className="mt-3 grid gap-3">
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium">Google OAuth client ID</span>
+          <Input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="1234567890-abc.apps.googleusercontent.com" aria-label="Google OAuth client ID" aria-invalid={clientIdInvalid} spellCheck={false} />
+          {clientIdInvalid && <span className="text-xs text-destructive">That doesn’t look like a Google client ID (it ends in .apps.googleusercontent.com).</span>}
+          <span className="text-xs text-muted-foreground">Overrides the client built into this app. A client ID is public; it is not a secret. Add this site’s address under “Authorized JavaScript origins” in Google Cloud.</span>
+        </label>
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium">Token exchange URL (optional)</span>
+          <Input value={tokenUrl} onChange={(e) => setTokenUrl(e.target.value)} placeholder="https://your-server.example.com/google/token" aria-label="Token exchange URL" aria-invalid={tokenUrlInvalid} spellCheck={false} />
+          {tokenUrlInvalid && <span className="text-xs text-destructive">Must start with https://</span>}
+          <span className="text-xs text-muted-foreground">Only for staying signed in for months instead of an hour. Setting it switches to the redirect sign-in, and the client secret then lives on your own server, never in this app.</span>
+        </label>
+        <div className="text-xs text-muted-foreground">
+          Redirect URI (redirect sign-in only): <code className="rounded bg-muted px-1 select-all" data-testid="redirect-uri">{redirect}</code>
+        </div>
+        <div>
+          <Button
+            variant="outline"
+            disabled={clientIdInvalid || tokenUrlInvalid || (clean.googleClientId === settings.googleClientId && clean.googleTokenUrl === settings.googleTokenUrl)}
+            onClick={() => {
+              useSync.getState().setSettings({ googleClientId: clean.googleClientId, googleTokenUrl: clean.googleTokenUrl });
+              setClientId(null);
+              setTokenUrl(null);
+            }}
+          >
+            Save settings
+          </Button>
+        </div>
+      </div>
+    </details>
   );
 }

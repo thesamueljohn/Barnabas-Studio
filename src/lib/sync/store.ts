@@ -85,7 +85,10 @@ export const useSync = create<SyncStore>((set, get) => {
     connect: async () => {
       try {
         await getDriveProvider().connect();
-        return null; // the browser is navigating to Google
+        // The pop-up flow is finished here; the redirect flow is navigating away, so this is harmless there.
+        set({ connection: await getDriveProvider().connection() });
+        void get().runQueue(); // push anything that was waiting while signed out (no-op unless connected)
+        return null;
       } catch (e) {
         return err(e, "Couldn't start connecting to Google Drive.");
       }

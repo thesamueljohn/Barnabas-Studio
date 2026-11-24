@@ -105,7 +105,7 @@ function createFakeGoogle() {
 async function configure(page: Page, defaultLocation: "local" | "drive-backup" | "manual-cloud" = "manual-cloud") {
   await page.addInitScript(
     ([id, loc]) => {
-      if (!localStorage.getItem("tbcs.storage")) localStorage.setItem("tbcs.storage", JSON.stringify({ googleClientId: id, defaultLocation: loc, googleTokenUrl: "" }));
+      if (!localStorage.getItem("tbcs.storage")) localStorage.setItem("tbcs.storage", JSON.stringify({ googleClientId: id, defaultLocation: loc, googleTokenUrl: "https://oauth2.googleapis.com/token" }));
     },
     [CLIENT_ID, defaultLocation] as const,
   );

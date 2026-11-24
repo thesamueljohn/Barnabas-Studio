@@ -23,6 +23,11 @@ export interface DriveDeps {
   storage: Pick<Storage, "setItem" | "getItem" | "removeItem">;
   /** Send the browser to Google's sign-in page. */
   redirect: (url: string) => void;
+  /**
+   * Shared-client-ID sign-in (Google Identity Services pop-up; no secret, no server, ~1 h tokens). Used whenever
+   * it is provided and no token-exchange URL is configured; otherwise the redirect (PKCE) flow runs.
+   */
+  requestToken?: (config: { clientId: string }, loginHint?: string) => Promise<Tokens>;
   now?: () => number;
 }
 
@@ -50,27 +55,46 @@ export class GoogleDriveProvider implements StorageProvider {
   private now = () => (this.deps.now ?? Date.now)();
 
   async connection(): Promise<ConnectionState> {
-    if (!this.deps.config()) return { status: "unconfigured", reason: "Add your Google OAuth client ID first." };
+    const config = this.deps.config();
+    if (!config) return { status: "unconfigured", reason: "Google Drive isn't set up in this build. Add a Google client ID under Advanced." };
     const auth = (await this.deps.auth.get(this.id)) as DriveAuth | null;
     if (!auth) return { status: "disconnected" };
     if (auth.expiresAt - this.now() > 60_000) return { status: "connected", account: auth.account, folderName: DRIVE_FOLDER_NAME };
-    if (!auth.refreshToken) return { status: "expired", reason: "Your Google sign-in expired. Reconnect to keep syncing." };
+    if (!auth.refreshToken) {
+      const hourly = this.usesPopup(config);
+      return { status: "expired", reason: hourly ? "Google Drive sign-in lasts about an hour. Click Reconnect to keep syncing; your changes are safe on this device." : "Your Google sign-in expired. Reconnect to keep syncing." };
+    }
     return { status: "connected", account: auth.account, folderName: DRIVE_FOLDER_NAME };
   }
 
   async connect(): Promise<void> {
     const config = this.deps.config();
-    if (!config) throw new ProviderError("config", "Add your Google OAuth client ID in Settings → Storage first.");
+    if (!config) throw new ProviderError("config", "Google Drive isn't set up in this build. Add a Google client ID under Advanced in Settings → Storage.");
+    if (this.usesPopup(config)) {
+      // Must run straight from the user's click, or the browser blocks the pop-up.
+      const previous = (await this.deps.auth.get(this.id)) as DriveAuth | null;
+      const tokens = await this.deps.requestToken!(config, previous?.account);
+      await this.acceptTokens(tokens);
+      return;
+    }
     this.deps.redirect(await beginAuth(config, this.deps.storage, this.now()));
   }
 
-  /** Called by the redirect page with the tokens it obtained. Never claims a connection that wasn't made. */
+  /** The pop-up (token) flow is the default; a custom token-exchange URL means the redirect (code + PKCE) flow. */
+  private usesPopup(config: OAuthConfig): boolean {
+    return !!this.deps.requestToken && !config.tokenUrl;
+  }
+
+  /** Called by the pop-up or the redirect page with the tokens it obtained. Never claims a connection that wasn't made. */
   async acceptTokens(tokens: Tokens): Promise<void> {
-    await this.deps.auth.put(this.id, tokens satisfies DriveAuth);
+    const previous = (await this.deps.auth.get(this.id)) as DriveAuth | null;
+    // Reconnecting keeps the same Drive folder and account name.
+    const base: DriveAuth = { ...tokens, ...(previous?.folderId ? { folderId: previous.folderId } : {}), ...(previous?.account ? { account: previous.account } : {}) };
+    await this.deps.auth.put(this.id, base);
     try {
       const about = (await this.api<{ user?: { displayName?: string; emailAddress?: string } }>("/about?fields=user(displayName,emailAddress)")) ?? {};
       const account = about.user?.emailAddress || about.user?.displayName;
-      if (account) await this.deps.auth.put(this.id, { ...tokens, account } satisfies DriveAuth);
+      if (account) await this.deps.auth.put(this.id, { ...base, account } satisfies DriveAuth);
     } catch {
       /* the account name is only for display */
     }

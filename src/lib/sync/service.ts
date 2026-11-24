@@ -1,6 +1,7 @@
 import { getAuthRepository, getProjectRepository, getSyncRepository } from "@/lib/persistence";
 import type { SyncLink } from "@/lib/persistence/repository";
 import { DRIVE_PROVIDER_ID, GoogleDriveProvider } from "@/lib/storage/google/drive";
+import { requestGisToken } from "@/lib/storage/google/gis";
 import { loadStorageSettings } from "@/lib/storage/settings";
 import { buildProjectFile, importTbcsFile, tbcsFileName } from "@/lib/tbcs/service";
 import { resolveConflict, runQueue, syncProject, type ConflictChoice, type ResolveDeps, type SyncOutcome } from "./engine";
@@ -20,6 +21,7 @@ export function getDriveProvider(): GoogleDriveProvider {
     },
     storage: sessionStorage,
     redirect: (url) => location.assign(url),
+    requestToken: (config, hint) => requestGisToken(config, hint),
   });
   return drive;
 }

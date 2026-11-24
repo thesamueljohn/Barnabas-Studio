@@ -98,3 +98,14 @@ pnpm build
 
 Playwright needs a browser once: `pnpm exec playwright install chromium`.
 If you already have `pnpm dev` running (Next allows one dev server per folder), test against it with `E2E_BASE_URL=http://localhost:3000 pnpm test:e2e`.
+
+
+## Google Drive: one-time setup for whoever deploys the app
+Users just click **Connect Google Drive**; nobody types a client ID. The deployer registers one Google app and puts its (public) client ID in the build:
+
+1. Google Cloud Console → create a project → **OAuth consent screen** (External) → add the app name and support email.
+2. Scope: **`.../auth/drive.file` only** (non-sensitive). **Publish the app to Production**: in "Testing" mode only 100 named test users can sign in.
+3. **Credentials → OAuth client ID → Web application.** Under *Authorized JavaScript origins* add the production origin (e.g. `https://studio.example.com`) and `http://localhost:3000` for development. No redirect URI is needed for the default pop-up flow.
+4. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID=<id>.apps.googleusercontent.com` in the host's environment (and `.env.local` for dev), then rebuild.
+
+Google's sign-in lasts about an hour; the app then shows **Reconnect** (one click, usually no prompts) while changes stay saved on the device. Advanced users can still supply their own client ID, or a token-exchange URL for long sessions, under *Settings → Storage → Advanced*.
