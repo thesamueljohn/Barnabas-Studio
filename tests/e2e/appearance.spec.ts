@@ -353,8 +353,8 @@ test.describe("command palette", () => {
   test("unbuilt commands are listed honestly and do nothing", async ({ page }) => {
     await page.goto("/");
     await openPalette(page);
-    await page.getByRole("combobox", { name: "Search commands" }).fill("pdf");
-    const option = page.getByRole("option", { name: /Export as PDF/ });
+    await page.getByRole("combobox", { name: "Search commands" }).fill("publish");
+    const option = page.getByRole("option", { name: /Schedule and publish posts/ });
     await expect(option).toHaveAttribute("aria-disabled", "true");
     await expect(option).toContainText("Coming in a later milestone");
     await page.keyboard.press("Enter");

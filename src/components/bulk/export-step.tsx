@@ -1,5 +1,6 @@
 "use client";
 
+import { canEncodeWebp } from "@/lib/export/vector";
 import { useRef, useState } from "react";
 import { Download, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -77,6 +78,7 @@ export function ExportStep({ job, source, items, variables }: { job: BulkJob; so
             options={[
               { value: "png", label: "PNG" },
               { value: "jpeg", label: "JPEG" },
+              ...(canEncodeWebp() ? [{ value: "webp" as const, label: "WebP" }] : []),
             ]}
           />
         </div>

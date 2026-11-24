@@ -145,3 +145,34 @@ fonts/<id>.woff2|woff|ttf|otf  faces of the non-bundled fonts the design uses (G
 - Remote change detection uses Drive's file version; there is a small window between checking and uploading where another device could still write (Drive has no conditional-update header). The old version stays in Drive's history.
 - Assets: a design's images and fonts travel inside its `.tbcs`, so every sync uploads the whole file (no delta uploads).
 - Sync runs while the app is open; there is no background sync when the tab is closed.
+
+## Milestone 5 — Exports, polish, final verification
+
+### Export audit (before)
+Only PNG and JPEG (single page) and ZIP (carousel pages, bulk). One renderer (`PageScene` on a detached Konva stage) is used by the editor, thumbnails and every export.
+
+### Now
+| Format | How | Notes |
+|---|---|---|
+| PNG | canvas | scale 1–3×, optional transparency |
+| JPEG | canvas | scale 1–3×, quality High / Medium / Small file; no transparency |
+| WebP | canvas | scale, quality, transparency. Hidden in browsers that can't encode it (the encoder's answer is checked, so a PNG is never returned under a WebP name) |
+| SVG | `lib/export/svg.ts` | **True vector** for colour backgrounds, rectangles, ellipses, lines/arrows and text (live `<text>`, laid out by the editor's own layout, per-run weight/italic/underline/colour/highlight, shadows, rotation, opacity, layer order). Installed/uploaded fonts are **embedded**; built-in fonts are not (the dialog says so). Pages with pictures or picture backgrounds are **refused with an explanation** instead of exported wrongly. Justified text exports left-aligned. |
+| PDF | `lib/export/pdf.ts` (own writer, no dependency) | One page per design page, multi-page for carousels, page size = design px at 96 dpi (1080 px → 810 pt). Each page is a lossless Flate-compressed picture rendered by the same renderer, so it is pixel-identical to the PNG. Text is **not selectable**; pages are opaque. |
+| ZIP | JSZip | Several pages of any raster/SVG format: ordered `Name/Name-01.ext`… ; PDF is always one file. Bulk export also offers WebP. |
+| `.tbcs` | File menu + a separate section in the export dialog | An editable project, not a graphic; deliberately not in the format list. |
+
+- Dialog checks: scale limits, SVG support per page in scope, and a warning when a used font isn't installed ("exports in a fallback font, install it first").
+- Dimensions, colours, transparency, page order, file names/extensions and ZIP layout are asserted by unit and browser tests (see below).
+
+### Limitations (honest)
+- SVG is not a general "export anything as vector": pictures, crops, filters and photo frames can't be represented, so those pages use PNG/WebP/PDF. Built-in fonts are not embedded in SVG (needs those fonts installed to look identical elsewhere); text positions come from the editor's layout so line breaks match, but exact glyph rendering depends on the viewer.
+- PDF is raster by design (fidelity first). A vector/selectable-text PDF would need font subsetting and is not implemented. Large carousels at 3× use a lot of memory (each page is held as raw pixels while building the file).
+- Colour management: PDF/PNG/JPEG/WebP are sRGB; no CMYK or print profiles.
+- PDF page size assumes 96 dpi; print size is therefore a convention, not a set physical size.
+
+### Documentation added
+- `FUTURE_INTEGRATIONS.md`: Postiz publishing-desk architecture note and the collaboration-readiness note. Nothing for either is implemented.
+
+### Final verification
+See the report for the exact commands that were run and their results.

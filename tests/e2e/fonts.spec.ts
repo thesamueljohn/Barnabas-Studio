@@ -166,4 +166,26 @@ test.describe("Google Fonts library", () => {
     await banner.getByRole("button", { name: "Dismiss font warning" }).click();
     await expect(banner).toHaveCount(0);
   });
+
+  test("installed fonts travel with SVG exports (embedded), and the export dialog has no missing-font warning for them", async ({ page }) => {
+    await mockGoogle(page);
+    await newDesign(page);
+    await openLibrary(page);
+    await page.getByLabel("Search fonts").fill("roboto");
+    await page.getByRole("button", { name: "Install Roboto", exact: true }).click();
+    await expect(row(page, "Roboto")).toContainText("Installed");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Text", exact: true }).click();
+    await page.getByRole("button", { name: /Add a heading/ }).click();
+    await page.getByLabel("Font", { exact: true }).selectOption("Roboto");
+    await page.getByRole("button", { name: "Export" }).click();
+    await expect(page.getByTestId("export-missing-fonts")).toHaveCount(0);
+    await page.getByRole("radiogroup", { name: "Format" }).getByRole("radio", { name: "SVG" }).click();
+    await expect(page.getByTestId("svg-notes")).toHaveCount(0); // nothing left to warn about: the font is embedded
+    const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download SVG/ }).click()]);
+    const svg = fs.readFileSync((await d.path())!, "utf8");
+    expect(svg).toContain("@font-face{font-family:'Roboto'");
+    expect(svg).toContain("url(data:font/woff2;base64,");
+    expect(svg).toMatch(/<text [^>]*>Add a heading<\/text>/);
+  });
 });

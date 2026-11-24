@@ -16,11 +16,13 @@ export interface RenderOptions {
   format: ExportFormat;
   /** Pixel ratio relative to the design size (1 = design pixels). */
   scale: number;
-  /** PNG only: omit the page's background colour. */
+  /** PNG and WebP: omit the page's background colour. */
   transparent?: boolean;
-  /** JPEG quality 0..1. */
+  /** JPEG and WebP quality 0..1. */
   quality?: number;
 }
+
+const MIME: Record<ExportFormat, string> = { png: "image/png", jpeg: "image/jpeg", webp: "image/webp" };
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -45,7 +47,7 @@ export async function renderPageToBlob(project: Project, pageIndex: number, opti
   let stage: Konva.Stage | null = null;
 
   try {
-    const transparent = options.format === "png" && Boolean(options.transparent);
+    const transparent = options.format !== "jpeg" && Boolean(options.transparent);
     flushSync(() =>
       root.render(
         <Stage width={project.width} height={project.height} listening={false} ref={(s) => { stage = s; }}>
@@ -59,9 +61,11 @@ export async function renderPageToBlob(project: Project, pageIndex: number, opti
     s.draw();
 
     const canvas = s.toCanvas({ pixelRatio: options.scale });
-    const mime = options.format === "jpeg" ? "image/jpeg" : "image/png";
+    const mime = MIME[options.format];
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, options.quality ?? 0.92));
     if (!blob) throw new ExportError("The browser couldn't encode the image (it may be too large).");
+    // Browsers silently fall back to PNG for formats they can't encode; never hand that back under another name.
+    if (blob.type !== mime) throw new ExportError(`This browser can't create ${options.format.toUpperCase()} images. Choose PNG or JPEG instead.`);
     return blob;
   } finally {
     root.unmount();

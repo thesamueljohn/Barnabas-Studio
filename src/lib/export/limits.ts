@@ -2,7 +2,10 @@ import type { Project } from "@/lib/document/schema";
 
 export class ExportError extends Error {}
 
-export type ExportFormat = "png" | "jpeg";
+/** Raster image formats rendered through the canvas. */
+export type ExportFormat = "png" | "jpeg" | "webp";
+/** Everything the editor can export as a finished graphic. */
+export type GraphicFormat = ExportFormat | "svg" | "pdf";
 
 /** Browsers cap canvas size; stay well inside the common limits. */
 export const MAX_EXPORT_SIDE = 16384;
