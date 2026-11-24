@@ -8,7 +8,7 @@ export type DeskState =
   | { phase: "loading" }
   | { phase: "not-configured" }
   | { phase: "signed-out" }
-  | { phase: "ready"; channels: PublishChannel[] }
+  | { phase: "ready"; channels: PublishChannel[]; requestsPerHour: number }
   | { phase: "error"; message: string };
 
 async function fetchDesk(): Promise<DeskState> {
@@ -17,7 +17,7 @@ async function fetchDesk(): Promise<DeskState> {
     const session = await client.session();
     if (!session.configured) return { phase: "not-configured" };
     if (!session.signedIn) return { phase: "signed-out" };
-    return { phase: "ready", channels: await client.channels() };
+    return { phase: "ready", channels: await client.channels(), requestsPerHour: session.requestsPerHour ?? 30 };
   } catch (e) {
     if (e instanceof PublishClientError && e.code === "auth") return { phase: "signed-out" };
     return { phase: "error", message: e instanceof Error ? e.message : "Couldn't reach the Publishing Desk." };

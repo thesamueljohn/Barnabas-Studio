@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createPosts, listCalendar, listChannels, signIn, sessionStatus, uploadImage } from "@/lib/publishing/server/handlers";
 import { resetAttempts, signSession, verifySession } from "@/lib/publishing/server/session";
-import { readConfig, settingsFor } from "@/lib/publishing/server/postiz";
+import { readConfig, requestsPerHour, settingsFor } from "@/lib/publishing/server/postiz";
 
 const KEY = "super-secret-postiz-key";
 const env = { POSTIZ_API_URL: "https://postiz.example.org/api/public/v1/", POSTIZ_API_KEY: KEY, PUBLISH_TEAM_PASSCODE: "grace" };
@@ -46,6 +46,14 @@ describe("config", () => {
     expect(readConfig({ ...env, POSTIZ_API_URL: "http://postiz.example.org/api" })).toBeNull();
     expect(readConfig({ ...env, POSTIZ_API_URL: "http://localhost:5000/api/public/v1" })).not.toBeNull();
     expect(readConfig(env)?.baseUrl).toBe("https://postiz.example.org/api/public/v1");
+  });
+  it("takes the hourly Postiz budget from the environment, defaulting to Postiz Cloud's 30", async () => {
+    expect(requestsPerHour({})).toBe(30);
+    expect(requestsPerHour({ POSTIZ_REQUESTS_PER_HOUR: "600" })).toBe(600);
+    expect(requestsPerHour({ POSTIZ_REQUESTS_PER_HOUR: "abc" })).toBe(30);
+    expect(requestsPerHour({ POSTIZ_REQUESTS_PER_HOUR: "1" })).toBe(30);
+    const res = await sessionStatus(req("session"), { env: { ...env, POSTIZ_REQUESTS_PER_HOUR: "600" } });
+    expect((await res.json()).requestsPerHour).toBe(600);
   });
   it("reports 'not set up' instead of failing", async () => {
     const res = await sessionStatus(req("session"), { env: {} });

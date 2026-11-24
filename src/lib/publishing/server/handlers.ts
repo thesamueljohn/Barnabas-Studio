@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_CAPTION, MAX_CHANNELS, MAX_IMAGES, SUPPORTED_PLATFORMS, type CreatePostInput } from "../types";
-import { PublishError, createPostiz, readConfig, type PostizConfig } from "./postiz";
+import { PublishError, createPostiz, readConfig, requestsPerHour, type PostizConfig } from "./postiz";
 import { SESSION_COOKIE, SESSION_SECONDS, allowAttempt, safeEqual, signSession, verifySession } from "./session";
 
 /**
@@ -49,7 +49,7 @@ async function authorised(req: Request, deps: HandlerDeps): Promise<{ ok: false;
 export async function sessionStatus(req: Request, deps: HandlerDeps = {}): Promise<Response> {
   const config = readConfig(deps.env);
   if (!config) return json({ configured: false, signedIn: false });
-  return json({ configured: true, signedIn: await verifySession(cookieOf(req, SESSION_COOKIE), config.passcode, config.apiKey, deps.now?.()) });
+  return json({ configured: true, requestsPerHour: requestsPerHour(deps.env ?? process.env), signedIn: await verifySession(cookieOf(req, SESSION_COOKIE), config.passcode, config.apiKey, deps.now?.()) });
 }
 
 export async function signIn(req: Request, deps: HandlerDeps = {}): Promise<Response> {
@@ -61,7 +61,7 @@ export async function signIn(req: Request, deps: HandlerDeps = {}): Promise<Resp
   const body = (await req.json().catch(() => null)) as { passcode?: unknown } | null;
   if (typeof body?.passcode !== "string" || !safeEqual(body.passcode, config.passcode)) return json({ error: "That passcode isn't right.", code: "auth" }, 401);
   const token = await signSession(config.passcode, config.apiKey, deps.now?.());
-  return json({ configured: true, signedIn: true }, 200, { "set-cookie": setCookie(token, SESSION_SECONDS, isSecure(req)) });
+  return json({ configured: true, requestsPerHour: requestsPerHour(deps.env ?? process.env), signedIn: true }, 200, { "set-cookie": setCookie(token, SESSION_SECONDS, isSecure(req)) });
 }
 
 export async function signOut(req: Request): Promise<Response> {

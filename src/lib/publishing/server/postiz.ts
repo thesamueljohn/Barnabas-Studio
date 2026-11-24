@@ -19,6 +19,14 @@ export interface PostizConfig {
 }
 
 /** Reads the server-only environment. Returns null when the Publishing Desk isn't set up. */
+export const DEFAULT_REQUESTS_PER_HOUR = 30;
+
+/** Postiz Cloud allows about 30 API requests an hour; a self-hosted fork can allow more (POSTIZ_REQUESTS_PER_HOUR). */
+export function requestsPerHour(env: Record<string, string | undefined>): number {
+  const n = Number(env.POSTIZ_REQUESTS_PER_HOUR);
+  return Number.isFinite(n) && n >= 5 ? Math.min(Math.floor(n), 100_000) : DEFAULT_REQUESTS_PER_HOUR;
+}
+
 export function readConfig(env: Record<string, string | undefined> = process.env): (PostizConfig & { passcode: string }) | null {
   const baseUrl = env.POSTIZ_API_URL?.trim().replace(/\/+$/, "");
   const apiKey = env.POSTIZ_API_KEY?.trim();

@@ -12,6 +12,7 @@ describe("bulk planning", () => {
     expect(requestBudget(4, 3)).toBe(16);
     expect(maxVariations(1)).toBe(14);
     expect(maxVariations(3)).toBe(7);
+    expect(maxVariations(1, 100)).toBe(49); // a self-hosted fork with a higher limit
   });
   it("joins the row caption and shared text", () => {
     expect(buildCaption("  Hello ", " #tbc ")).toBe("Hello\n\n#tbc");

@@ -11,7 +11,7 @@ import type { VariationInfo } from "@/hooks/use-variations";
 import type { BulkJob } from "@/lib/bulk/job";
 import { renderPageToBlob } from "@/lib/export/renderPage";
 import { getPublishRepository } from "@/lib/persistence";
-import { maxVariations, planBulk, requestBudget, sendBulk, USABLE_REQUESTS } from "@/lib/publishing/bulk";
+import { maxVariations, planBulk, requestBudget, sendBulk, usableRequests } from "@/lib/publishing/bulk";
 import { getPublishClient } from "@/lib/publishing/client";
 import { MAX_CAPTION, MAX_IMAGES, type PostMode } from "@/lib/publishing/types";
 
@@ -37,12 +37,13 @@ export function PublishStep({ job, items }: { job: BulkJob; items: VariationInfo
   const abort = useRef<AbortController | null>(null);
 
   const channels = desk.state.phase === "ready" ? desk.state.channels : [];
+  const perHour = desk.state.phase === "ready" ? desk.state.requestsPerHour : 30;
   const picked = channels.filter((c) => chosen.includes(c.id));
   const budget = requestBudget(included.length, pagesEach);
   const startMs = new Date(start).getTime();
   const startValid = mode === "draft" || (!Number.isNaN(startMs) && startMs > now);
   const tooManyPages = pagesEach > MAX_IMAGES;
-  const overBudget = budget > USABLE_REQUESTS;
+  const overBudget = budget > usableRequests(perHour);
   const sending = progress !== null;
   const ready = included.length > 0 && picked.length > 0 && startValid && !overBudget && !tooManyPages && !sending;
 
@@ -164,11 +165,11 @@ export function PublishStep({ job, items }: { job: BulkJob; items: VariationInfo
           </div>
 
           <p data-testid="bulk-publish-summary" className="rounded-lg bg-muted p-2.5 text-xs">
-            You are about to send {included.length} post{included.length === 1 ? "" : "s"} ({pagesEach} image{pagesEach === 1 ? "" : "s"} each) to {picked.map((c) => c.name).join(", ") || "no channel yet"}, {mode === "draft" ? "saved as drafts (not published)" : `scheduled every ${every} min from ${Number.isNaN(startMs) ? "…" : new Date(startMs).toLocaleString()}`}. This uses {budget} of Postiz’s ~30 requests per hour.
+            You are about to send {included.length} post{included.length === 1 ? "" : "s"} ({pagesEach} image{pagesEach === 1 ? "" : "s"} each) to {picked.map((c) => c.name).join(", ") || "no channel yet"}, {mode === "draft" ? "saved as drafts (not published)" : `scheduled every ${every} min from ${Number.isNaN(startMs) ? "…" : new Date(startMs).toLocaleString()}`}. This uses {budget} of Postiz’s ~{perHour} requests per hour.
           </p>
           {overBudget && (
             <p role="alert" data-testid="bulk-publish-budget" className="rounded-lg border border-destructive/40 p-2.5 text-xs">
-              That is too many for one hour. Postiz allows about 30 requests an hour, which fits {maxVariations(pagesEach)} variation{maxVariations(pagesEach) === 1 ? "" : "s"} of {pagesEach} page{pagesEach === 1 ? "" : "s"}. Skip some variations above and send the rest in a later hour.
+              That is too many for one hour. Postiz is set to allow about {perHour} requests an hour, which fits {maxVariations(pagesEach, perHour)} variation{maxVariations(pagesEach, perHour) === 1 ? "" : "s"} of {pagesEach} page{pagesEach === 1 ? "" : "s"}. Skip some variations above and send the rest in a later hour.
             </p>
           )}
           {tooManyPages && <p role="alert" className="text-xs text-destructive">A post can hold at most {MAX_IMAGES} images.</p>}

@@ -2,14 +2,14 @@ import { PublishClientError, type PublishClient } from "./client";
 import { renderToFit, type RenderForUpload } from "./send";
 import { MAX_CAPTION, MAX_IMAGES, type CreatedPost, type PostMode, type ChannelRef } from "./types";
 
-/** Postiz allows about 30 API requests an hour; keep a little back for loading channels or the calendar. */
+/** Postiz Cloud allows about 30 API requests an hour (a self-hosted fork may allow more). Keep a little back for loading channels or the calendar. */
 export const REQUESTS_PER_HOUR = 30;
-export const USABLE_REQUESTS = 28;
+export const usableRequests = (perHour: number = REQUESTS_PER_HOUR) => Math.max(2, perHour - 2);
 
 /** Requests a bulk send needs: one upload per page plus one post per variation. */
 export const requestBudget = (variations: number, pagesEach: number) => variations * (pagesEach + 1);
 /** How many variations fit in one hour's budget. */
-export const maxVariations = (pagesEach: number) => Math.floor(USABLE_REQUESTS / (pagesEach + 1));
+export const maxVariations = (pagesEach: number, perHour: number = REQUESTS_PER_HOUR) => Math.floor(usableRequests(perHour) / (pagesEach + 1));
 
 export interface BulkSendItem {
   /** 1-based row number, shown to the user. */

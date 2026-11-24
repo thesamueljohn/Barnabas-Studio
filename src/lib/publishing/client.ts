@@ -13,6 +13,8 @@ export class PublishClientError extends Error {
 export interface SessionState {
   configured: boolean;
   signedIn: boolean;
+  /** Postiz API budget per hour (30 on Postiz Cloud; configurable for a self-hosted fork). */
+  requestsPerHour?: number;
 }
 
 /** The browser's only door to Postiz: our own /api/publish routes. The Postiz key never reaches this code. */
