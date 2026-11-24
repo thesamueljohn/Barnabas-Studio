@@ -34,7 +34,7 @@ describe("sendToDesk", () => {
     const posts = await sendToDesk({ project, pageIndexes: [0, 2], channels, caption: "Hi", mode: "draft" }, { client, render: async () => blobOf(10) });
     expect(order).toEqual(["upload abcdefgh-page-1.png", "upload abcdefgh-page-3.png", "post"]);
     expect(posts).toHaveLength(1);
-    expect((client.createPosts as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toMatchObject({ mode: "draft", channelIds: ["ig1"], caption: "Hi", images: [{ id: "abcdefgh-page-1.png" }, { id: "abcdefgh-page-3.png" }] });
+    expect((client.createPosts as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toMatchObject({ mode: "draft", channels: [{ id: "ig1", platform: "instagram" }], caption: "Hi", images: [{ id: "abcdefgh-page-1.png" }, { id: "abcdefgh-page-3.png" }] });
   });
   it("posts nothing when an upload fails", async () => {
     const client = { upload: vi.fn().mockRejectedValue(new PublishClientError("upstream", "boom")), createPosts: vi.fn() } as unknown as PublishClient;

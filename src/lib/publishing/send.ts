@@ -45,5 +45,5 @@ export async function sendToDesk(req: SendRequest, deps: { client: PublishClient
     images.push(await deps.client.upload(blob, `${req.project.id.slice(0, 8)}-page-${index + 1}.${ext}`));
   }
   deps.onProgress?.({ step: "posting", done: total, total });
-  return deps.client.createPosts({ mode: req.mode, channelIds: req.channels.map((c) => c.id), caption: req.caption, images, ...(req.scheduledAt ? { scheduledAt: req.scheduledAt } : {}) });
+  return deps.client.createPosts({ mode: req.mode, channels: req.channels.map((c) => ({ id: c.id, platform: c.platform })), caption: req.caption, images, ...(req.scheduledAt ? { scheduledAt: req.scheduledAt } : {}) });
 }

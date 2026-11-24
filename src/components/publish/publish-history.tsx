@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Lock, Send, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getPublishRepository, type PublishRecord } from "@/lib/persistence";
+import { CalendarView } from "./calendar-view";
 import { NotConfigured, PasscodeForm } from "./passcode-form";
 import { useDesk } from "./use-desk";
 
@@ -18,7 +19,7 @@ export function PublishHistory() {
   useEffect(refresh, [refresh]);
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-6 p-6" data-testid="publish-page">
+    <div className="mx-auto grid max-w-5xl gap-6 p-6" data-testid="publish-page">
       <div>
         <Link href="/" className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2 mb-3" })}>
           <ArrowLeft /> Designs
@@ -44,6 +45,8 @@ export function PublishHistory() {
           </div>
         )}
       </section>
+
+      {desk.state.phase === "ready" && <CalendarView />}
 
       <section aria-label="Sent from this device">
         <h2 className="mb-2 text-sm font-medium">Sent from this device</h2>

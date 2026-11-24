@@ -1,4 +1,4 @@
-import type { CreatePostInput, CreatedPost, PublishChannel, UploadedImage } from "./types";
+import type { CalendarPost, CreatePostInput, CreatedPost, PublishChannel, UploadedImage } from "./types";
 
 export class PublishClientError extends Error {
   constructor(
@@ -42,6 +42,9 @@ export class PublishClient {
   }
   async channels(): Promise<PublishChannel[]> {
     return (await this.call<{ channels: PublishChannel[] }>("channels")).channels;
+  }
+  async calendar(startIso: string, endIso: string): Promise<CalendarPost[]> {
+    return (await this.call<{ posts: CalendarPost[] }>(`calendar?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`)).posts;
   }
   async upload(blob: Blob, name: string): Promise<UploadedImage> {
     const form = new FormData();

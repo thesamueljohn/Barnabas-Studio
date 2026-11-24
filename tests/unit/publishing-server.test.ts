@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createPosts, listChannels, signIn, sessionStatus, uploadImage } from "@/lib/publishing/server/handlers";
+import { createPosts, listCalendar, listChannels, signIn, sessionStatus, uploadImage } from "@/lib/publishing/server/handlers";
 import { resetAttempts, signSession, verifySession } from "@/lib/publishing/server/session";
 import { readConfig, settingsFor } from "@/lib/publishing/server/postiz";
 
@@ -36,7 +36,7 @@ async function cookie(now = Date.now()) {
   return `tbc_publish=${encodeURIComponent(await signSession("grace", KEY, now))}`;
 }
 const req = (path: string, init: RequestInit & { cookie?: string } = {}) => new Request(`${ORIGIN}/api/publish/${path}`, { ...init, headers: { ...(init.headers as object), ...(init.cookie ? { cookie: init.cookie } : {}) } });
-const postBody = { mode: "draft", channelIds: ["ig1"], caption: "Hello", images: [{ id: "m1", path: "https://uploads.example.org/m1.png" }] };
+const postBody = { mode: "draft", channels: [{ id: "ig1", platform: "instagram" }], caption: "Hello", images: [{ id: "m1", path: "https://uploads.example.org/m1.png" }] };
 
 beforeEach(() => resetAttempts());
 
@@ -137,8 +137,9 @@ describe("create posts", () => {
     res: await createPosts(req("posts", { method: "POST", body: JSON.stringify(body), cookie: await cookie() }), { env, fetch: f.f, ...extra }),
     calls: f.calls,
   });
-  it("creates a draft with the settings Postiz needs", async () => {
+  it("creates a draft with the settings Postiz needs, in a single Postiz request", async () => {
     const { res, calls } = await send(postBody);
+    expect(calls).toHaveLength(1); // no channel lookup: the rate limit is only about 30 requests an hour
     expect(res.status).toBe(200);
     const sent = JSON.parse(calls.find((c) => c.url.endsWith("/posts"))!.init.body as string);
     expect(sent.type).toBe("draft");
@@ -155,14 +156,38 @@ describe("create posts", () => {
     expect(res.status).toBe(400);
     expect(calls).toHaveLength(0);
   });
-  it("rejects empty posts, unknown channels and unsigned requests", async () => {
+  it("rejects empty posts, unsupported platforms and unsigned requests", async () => {
     expect((await send({ ...postBody, caption: "", images: [] })).res.status).toBe(400);
-    expect((await send({ ...postBody, channelIds: ["zzz"] })).res.status).toBe(422);
+    expect((await send({ ...postBody, channels: [{ id: "zzz", platform: "myspace" }] })).res.status).toBe(400);
     const anon = await createPosts(req("posts", { method: "POST", body: JSON.stringify(postBody) }), { env, fetch: fakePostiz().f });
     expect(anon.status).toBe(401);
   });
   it("sets a LinkedIn carousel only for several images", () => {
     expect(settingsFor("linkedin-page", 3)).toMatchObject({ post_as_images_carousel: true });
     expect(settingsFor("linkedin-page", 1)).toMatchObject({ post_as_images_carousel: false });
+  });
+});
+
+describe("calendar", () => {
+  const range = "start=2026-12-01T00:00:00Z&end=2026-12-31T00:00:00Z";
+  const get = async (q: string, f = fakePostiz()) => ({ res: await listCalendar(req(`calendar?${q}`, { cookie: await cookie() }), { env, fetch: f.f }), calls: f.calls });
+  it("lists posts with their state, channel and a clean caption", async () => {
+    const f = fakePostiz({
+      "/posts?startDate=2026-12-01T00%3A00%3A00.000Z&endDate=2026-12-31T00%3A00%3A00.000Z": () =>
+        Response.json({ posts: [{ id: "p1", content: "<p>Hello</p>", publishDate: "2026-12-05T10:00:00.000Z", state: "QUEUE", integration: { id: "ig1", name: "TBC Instagram", providerIdentifier: "instagram" }, releaseURL: "javascript:alert(1)" }, { id: "p2", state: "WEIRD", publishDate: "2026-12-06T10:00:00.000Z" }] }),
+    });
+    const { res } = await get(range, f);
+    const { posts } = await res.json();
+    expect(posts).toHaveLength(1); // unknown states are dropped
+    expect(posts[0]).toMatchObject({ id: "p1", content: "Hello", state: "QUEUE", channel: { name: "TBC Instagram", platform: "instagram" } });
+    expect(posts[0].releaseURL).toBeUndefined(); // only https links pass through
+  });
+  it("refuses a missing, reversed or huge range without calling Postiz, and needs sign-in", async () => {
+    const f = fakePostiz();
+    expect((await get("start=x&end=y", f)).res.status).toBe(400);
+    expect((await get("start=2026-12-31T00:00:00Z&end=2026-12-01T00:00:00Z", f)).res.status).toBe(400);
+    expect((await get("start=2020-01-01T00:00:00Z&end=2026-01-01T00:00:00Z", f)).res.status).toBe(400);
+    expect(f.calls).toHaveLength(0);
+    expect((await listCalendar(req(`calendar?${range}`), { env, fetch: f.f })).status).toBe(401);
   });
 });

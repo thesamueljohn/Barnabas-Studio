@@ -75,7 +75,7 @@ After one online visit, a production build of the app opens, edits, saves and ex
 - **Brand Kit:** one kit per browser; no import/export yet. A logo is an upload-library image, so deleting that upload makes the kit show "File removed". If the stored kit is unreadable, the page reports it and offers Retry rather than overwriting it.
 - **Bulk:** only *text* varies (no per-row images yet). Variable names are letters/digits/`_`/`-`. Very large batches at 3× can use a lot of memory because the ZIP is built in the browser; export in smaller batches if the tab slows. Editing a variation changes only the job, not your data file.
 - Data lives in this browser's IndexedDB; clearing site data deletes it. Stock "Photos" are not planned for the MVP.
-- The Publishing Desk sends single posts (one or several pages) as a Postiz draft or scheduled post. A calendar view and bulk scheduling aren't built yet.
+- The Publishing Desk sends posts (one or several pages) as a Postiz draft or scheduled post, from a design or from a bulk job (one post per variation, caption from a spreadsheet column). `/publish` has a month calendar that reads what Postiz holds. Approvals and editing/deleting posts from here aren't built; do that in Postiz.
 
 ## Setup
 
@@ -123,5 +123,7 @@ Barnabas Studio can hand finished pages to your team's [Postiz](https://postiz.c
 | `PUBLISH_TEAM_PASSCODE` | A passcode you share with the team. It unlocks the Publishing Desk for 8 hours on that browser. Changing it (or the API key) signs everyone out. |
 
 Use: open a design → **Export → Send to Publishing Desk…**, unlock, tick the channels, write a caption, then save as a **draft** or **schedule** it. A summary line states exactly what will be sent, and nothing leaves the device until you press the button. Posts can't be sent "now" from here; schedule a few minutes ahead or publish the draft from Postiz. `/publish` lists what this device has sent.
+
+**Calendar and bulk:** `/publish` shows a month view, loaded only when you press the button (one Postiz request). In a bulk job, step 6 sends each included variation as its own post to the ticked channels, with the caption taken from a column plus optional shared text, as drafts or scheduled at a start time and gap you choose. Because of the hourly limit it refuses a send that needs more than 28 requests (each variation uses its page count plus one), so about 14 single-page variations fit an hour; skip rows already sent and send the rest later. A rate-limit reply stops the run and says how many were not attempted.
 
 Good to know: Postiz allows about 30 API requests an hour (each page is one upload, plus a few per post), images go up one at a time and must be under about 4 MB (the app switches to JPEG automatically if a PNG is too big), and supported channels are X, LinkedIn (profile and page), Facebook, Instagram, Threads, Bluesky, Mastodon and Telegram. Connecting social accounts happens inside Postiz. The Publishing Desk needs a server, so it works on the deployed site (and `pnpm dev`), not from the offline copy. Not verified against a real Postiz account yet: only against Postiz's published API spec and a fake server.

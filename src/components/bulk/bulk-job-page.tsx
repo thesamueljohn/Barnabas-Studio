@@ -12,6 +12,7 @@ import { renameJob, syncVariables } from "@/lib/bulk/job";
 import { useBulkJob } from "@/lib/bulk/store";
 import { DataStep } from "./data-step";
 import { ExportStep } from "./export-step";
+import { PublishStep } from "./publish-step";
 import { MappingStep } from "./mapping-step";
 import { PreviewGrid } from "./preview-grid";
 import { VariationDialog } from "./variation-dialog";
@@ -201,6 +202,11 @@ export function BulkJobPage({ id: routeId }: { id: string }) {
             {hasRows && ready && (
               <Step n={5} title="Export" hint="One ZIP with every included design.">
                 <ExportStep job={job} source={source} items={items} variables={variables} />
+              </Step>
+            )}
+            {hasRows && ready && (
+              <Step n={6} title="Publish (optional)" hint="Drafts or scheduled posts in your team’s Postiz.">
+                <PublishStep job={job} items={items} />
               </Step>
             )}
           </>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_CAPTION, MAX_CHANNELS, MAX_IMAGES, type CreatePostInput } from "../types";
+import { MAX_CAPTION, MAX_CHANNELS, MAX_IMAGES, SUPPORTED_PLATFORMS, type CreatePostInput } from "../types";
 import { PublishError, createPostiz, readConfig, type PostizConfig } from "./postiz";
 import { SESSION_COOKIE, SESSION_SECONDS, allowAttempt, safeEqual, signSession, verifySession } from "./session";
 
@@ -95,7 +95,7 @@ export async function uploadImage(req: Request, deps: HandlerDeps = {}): Promise
 const PostBody = z
   .object({
     mode: z.enum(["draft", "schedule"]),
-    channelIds: z.array(z.string().min(1).max(100)).min(1).max(MAX_CHANNELS),
+    channels: z.array(z.object({ id: z.string().min(1).max(100), platform: z.enum(SUPPORTED_PLATFORMS) })).min(1).max(MAX_CHANNELS),
     caption: z.string().max(MAX_CAPTION),
     images: z.array(z.object({ id: z.string().min(1).max(200), path: z.url().max(2000) })).max(MAX_IMAGES),
     scheduledAt: z.iso.datetime().optional(),
@@ -112,8 +112,22 @@ export async function createPosts(req: Request, deps: HandlerDeps = {}): Promise
     if (!parsed.success) throw new PublishError("invalid", parsed.error.issues[0]?.message ?? "That post isn't valid.", 400);
     const input = parsed.data as CreatePostInput;
     if (input.mode === "schedule" && Date.parse(input.scheduledAt!) < (deps.now?.() ?? Date.now()) - 60_000) throw new PublishError("invalid", "That time is in the past.", 400);
-    const channels = await a.postiz.channels();
-    return json({ posts: await a.postiz.createPost(input, channels) });
+    return json({ posts: await a.postiz.createPost(input) });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Posts Postiz holds between two dates (one Postiz request). The range is capped so a typo can't pull years of posts. */
+export async function listCalendar(req: Request, deps: HandlerDeps = {}): Promise<Response> {
+  const a = await authorised(req, deps);
+  if (!a.ok) return a.error;
+  try {
+    const q = new URL(req.url).searchParams;
+    const start = Date.parse(q.get("start") ?? "");
+    const end = Date.parse(q.get("end") ?? "");
+    if (Number.isNaN(start) || Number.isNaN(end) || end <= start || end - start > 62 * 86_400_000) throw new PublishError("invalid", "Choose a date range of up to two months.", 400);
+    return json({ posts: await a.postiz.calendar(new Date(start).toISOString(), new Date(end).toISOString()) });
   } catch (e) {
     return fail(e);
   }

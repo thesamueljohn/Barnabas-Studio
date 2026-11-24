@@ -1,4 +1,4 @@
-import { MAX_UPLOAD_BYTES, SUPPORTED_PLATFORMS, UPLOAD_TYPES, type CreatePostInput, type CreatedPost, type PublishChannel, type UploadedImage } from "../types";
+import { MAX_UPLOAD_BYTES, SUPPORTED_PLATFORMS, UPLOAD_TYPES, type CalendarPost, type CalendarState, type CreatePostInput, type CreatedPost, type PublishChannel, type UploadedImage } from "../types";
 
 /** Errors with a message that is safe to show to the user (never contains the key). */
 export class PublishError extends Error {
@@ -32,6 +32,16 @@ export function readConfig(env: Record<string, string | undefined> = process.env
     return null;
   }
   return { baseUrl, apiKey, passcode };
+}
+
+interface RawPost {
+  id?: string;
+  content?: string;
+  publishDate?: string;
+  state?: string;
+  error?: string | null;
+  releaseURL?: string;
+  integration?: { id?: string; name?: string; providerIdentifier?: string };
 }
 
 interface RawIntegration {
@@ -80,6 +90,22 @@ export function createPostiz(config: PostizConfig) {
   }
 
   return {
+    async calendar(startIso: string, endIso: string): Promise<CalendarPost[]> {
+      const raw = (await call(`/posts?startDate=${encodeURIComponent(startIso)}&endDate=${encodeURIComponent(endIso)}`)) as { posts?: RawPost[] };
+      const states: CalendarState[] = ["QUEUE", "PUBLISHED", "ERROR", "DRAFT"];
+      return (raw.posts ?? [])
+        .filter((p) => p.id && p.publishDate && states.includes(p.state as CalendarState))
+        .map((p) => ({
+          id: p.id!,
+          content: String(p.content ?? "").replace(/<[^>]*>/g, "").slice(0, 300),
+          publishDate: p.publishDate!,
+          state: p.state as CalendarState,
+          ...(p.error ? { error: String(p.error).slice(0, 300) } : {}),
+          ...(p.releaseURL && /^https:\/\//.test(p.releaseURL) ? { releaseURL: p.releaseURL } : {}),
+          channel: { id: p.integration?.id ?? "", name: p.integration?.name ?? "Unknown channel", platform: p.integration?.providerIdentifier ?? "" },
+        }));
+    },
+
     async channels(): Promise<PublishChannel[]> {
       const raw = (await call("/integrations")) as unknown;
       if (!Array.isArray(raw)) return [];
@@ -98,16 +124,15 @@ export function createPostiz(config: PostizConfig) {
       return { id: out.id, path: out.path };
     },
 
-    async createPost(input: CreatePostInput, channels: PublishChannel[]): Promise<CreatedPost[]> {
-      const byId = new Map(channels.map((c) => [c.id, c]));
-      const targets = input.channelIds.map((id) => byId.get(id));
-      if (targets.some((t) => !t)) throw new PublishError("invalid", "One of the chosen channels isn't available any more. Refresh the list.", 422);
+    /** One Postiz request: the platform comes from the caller (it was read from the channel list) so no lookup is needed. */
+    async createPost(input: CreatePostInput): Promise<CreatedPost[]> {
+      if (input.channels.some((c) => !(SUPPORTED_PLATFORMS as readonly string[]).includes(c.platform))) throw new PublishError("invalid", "That channel's platform isn't supported by the Publishing Desk.", 422);
       const body = {
         type: input.mode,
         date: input.scheduledAt ?? new Date().toISOString(),
         shortLink: false,
         tags: [],
-        posts: (targets as PublishChannel[]).map((c) => ({
+        posts: input.channels.map((c) => ({
           integration: { id: c.id },
           value: [{ content: input.caption, image: input.images.map((i) => ({ id: i.id, path: i.path })) }],
           settings: settingsFor(c.platform, input.images.length),

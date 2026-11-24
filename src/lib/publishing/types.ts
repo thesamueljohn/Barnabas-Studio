@@ -15,9 +15,15 @@ export interface UploadedImage {
 
 export type PostMode = "draft" | "schedule";
 
+export interface ChannelRef {
+  id: string;
+  /** Platform key from the channel list; picks the settings Postiz needs. Postiz still validates the channel itself. */
+  platform: string;
+}
+
 export interface CreatePostInput {
   mode: PostMode;
-  channelIds: string[];
+  channels: ChannelRef[];
   caption: string;
   images: UploadedImage[];
   /** ISO time in UTC. Required for "schedule". */
@@ -37,3 +43,16 @@ export const MAX_CHANNELS = 10;
 /** Serverless hosts cap request bodies (about 4.5 MB on Vercel), so images go up one at a time under this size. */
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 export const UPLOAD_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+
+export type CalendarState = "QUEUE" | "PUBLISHED" | "ERROR" | "DRAFT";
+
+/** One post as Postiz reports it, trimmed to what the calendar shows. */
+export interface CalendarPost {
+  id: string;
+  content: string;
+  publishDate: string;
+  state: CalendarState;
+  error?: string;
+  releaseURL?: string;
+  channel: { id: string; name: string; platform: string };
+}
