@@ -109,3 +109,6 @@ Users just click **Connect Google Drive**; nobody types a client ID. The deploye
 4. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID=<id>.apps.googleusercontent.com` in the host's environment (and `.env.local` for dev), then rebuild.
 
 Google's sign-in lasts about an hour; the app then shows **Reconnect** (one click, usually no prompts) while changes stay saved on the device. Advanced users can still supply their own client ID, or a token-exchange URL for long sessions, under *Settings → Storage → Advanced*.
+
+## Install as a desktop app
+Build and serve over **https** (or localhost), open the site in Chrome or Edge, and use *Settings → Desktop app → Install* (or the install icon in the address bar). Safari: Share → Add to Dock. The installed app opens in its own window, works offline, adds shortcuts (Templates, Bulk create, Brand Kit) and can open `.tbcs` project files when double-clicked (Chrome/Edge on desktop; the OS may ask which app to use the first time). Installation needs a production build: the service worker is off in development.

@@ -61,3 +61,15 @@ test("editor, dialogs and bulk job", async ({ page }) => {
   await expect(page.getByTestId("variation-preview").locator("img").first()).toBeVisible({ timeout: 20_000 });
   await audit(page, "variation dialog");
 });
+
+test("settings pages: desktop app and storage (with the Advanced Google section open)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/settings/app");
+  await expect(page.getByTestId("install-card")).toBeVisible();
+  await audit(page, "settings desktop app");
+  await page.goto("/settings/storage");
+  await expect(page.getByTestId("drive-card")).toBeVisible();
+  const advanced = page.getByTestId("drive-advanced");
+  if ((await advanced.getAttribute("open")) === null) await advanced.locator("summary").click();
+  await audit(page, "settings storage");
+});

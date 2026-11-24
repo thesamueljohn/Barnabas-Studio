@@ -10,6 +10,7 @@ import { FontLibraryDialog } from "@/components/fonts/font-library-dialog";
 import { CommandPalette } from "@/components/palette/command-palette";
 import { AppearanceSync } from "@/components/appearance/appearance-sync";
 import { BOOT_SCRIPT } from "@/lib/appearance/boot";
+import { InstallListener } from "@/components/pwa/install-listener";
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker-registrar";
 import "./globals.css";
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TooltipProvider delay={300}>{children}</TooltipProvider>
         <Toaster position="bottom-right" />
         <ServiceWorkerRegistrar />
+        <InstallListener />
         <AppearanceSync />
         <CommandPalette />
         <FontLibraryDialog />

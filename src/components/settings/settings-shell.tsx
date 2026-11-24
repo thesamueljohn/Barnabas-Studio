@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Database, Palette, Type } from "lucide-react";
+import { AppWindow, ArrowLeft, Database, Palette, Type } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ const SECTIONS = [
   { href: "/settings/appearance", label: "Appearance", icon: Palette },
   { href: "/settings/fonts", label: "Fonts", icon: Type },
   { href: "/settings/storage", label: "Storage", icon: Database },
+  { href: "/settings/app", label: "Desktop app", icon: AppWindow },
 ] as const;
 
 export function SettingsShell({ children }: { children: React.ReactNode }) {

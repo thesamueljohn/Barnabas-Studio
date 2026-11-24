@@ -18,6 +18,7 @@ import { designFromStarter } from "@/lib/templates/use";
 import { useWorkspace } from "@/lib/workspace/store";
 import { cn } from "@/lib/utils";
 import { usePalette } from "./palette-store";
+import { useInstall } from "@/components/pwa/install-store";
 
 interface Item {
   id: string;
@@ -73,6 +74,7 @@ function PaletteBody({ close }: { close: () => void }) {
   const [projects, setProjects] = useState<ProjectListItem[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
   const mac = isMacPlatform();
+  const installable = useInstall((s) => s.state === "available");
 
   useEffect(() => {
     let cancelled = false;
@@ -129,13 +131,15 @@ function PaletteBody({ close }: { close: () => void }) {
       { id: "density", group: "Settings", label: density === "compact" ? "Use comfortable density" : "Use compact density", keywords: "spacing size", run: () => useAppearance.getState().update({ density: density === "compact" ? "comfortable" : "compact" }) },
       ...(editor ? [] : [{ id: "open-tbcs", group: "File", label: "Open .tbcs file…", keywords: "project import open file", run: () => void openFromPicker() }]),
       { id: "go-cloud", group: "Settings", label: "Google Drive and cloud backup", keywords: "connect cloud backup storage sync drive", run: go("/settings/storage") },
+      ...(installable ? [{ id: "install-app", group: "Settings", label: "Install Barnabas Studio as an app", keywords: "desktop pwa install app window", run: () => void useInstall.getState().install() }] : []),
+      { id: "go-app", group: "Settings", label: "Desktop app settings", keywords: "install pwa", run: go("/settings/app") },
       { id: "publish", group: "File", label: "Schedule and publish posts…", keywords: "social postiz publish schedule", disabled: SOON, run: () => undefined },
       { id: "fonts", group: "Fonts", label: "Open font library", keywords: "google fonts typography install", run: () => useFontLibrary.getState().show() },
       { id: "go-fonts", group: "Settings", label: "Font settings", keywords: "installed google fonts remove", run: go("/settings/fonts") },
     );
     for (const p of projects) list.push({ id: `open-${p.id}`, group: "Open project", label: `Open: ${p.name}`, keywords: `${p.width}x${p.height} ${p.kind}`, run: go(`/design/${p.id}`) });
     return list;
-  }, [editor, router, resolved, density, projects, mac]);
+  }, [editor, router, resolved, density, projects, mac, installable]);
 
   const results = useMemo(() => rank(items, query).slice(0, 60), [items, query]);
   const safeActive = Math.min(active, Math.max(0, results.length - 1));
