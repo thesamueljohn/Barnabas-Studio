@@ -5,7 +5,8 @@ import { StudioDB } from "./dexie/db";
 import { DexieFileLinkRepository } from "./dexie/fileLinkRepo";
 import { DexieAuthRepository, DexieSyncRepository } from "./dexie/syncRepo";
 import { DexieProjectRepository } from "./dexie/projectRepo";
-import type { AssetRepository, AuthRepository, BrandKitRepository, SyncRepository, FileLinkRepository, BulkJobRepository, ProjectRepository, ThumbnailRepository } from "./repository";
+import { DexiePublishRepository } from "./dexie/publishRepo";
+import type { AssetRepository, AuthRepository, BrandKitRepository, SyncRepository, FileLinkRepository, BulkJobRepository, ProjectRepository, PublishRepository, ThumbnailRepository } from "./repository";
 
 interface Repos {
   projects: ProjectRepository;
@@ -16,6 +17,7 @@ interface Repos {
   fileLinks: FileLinkRepository;
   sync: SyncRepository;
   auth: AuthRepository;
+  publish: PublishRepository;
 }
 
 let repos: Repos | null = null;
@@ -33,6 +35,7 @@ function get(): Repos {
       fileLinks: new DexieFileLinkRepository(db),
       sync: new DexieSyncRepository(db),
       auth: new DexieAuthRepository(db),
+      publish: new DexiePublishRepository(db),
     };
   }
   return repos;
@@ -45,7 +48,8 @@ export const getBulkJobRepository = (): BulkJobRepository => get().bulkJobs;
 export const getFileLinkRepository = (): FileLinkRepository => get().fileLinks;
 export const getSyncRepository = (): SyncRepository => get().sync;
 export const getAuthRepository = (): AuthRepository => get().auth;
+export const getPublishRepository = (): PublishRepository => get().publish;
 export const getBrandKitRepository = (): BrandKitRepository => get().brandKits;
 
-export type { ProjectRepository, ProjectListItem, ProjectQuery, AssetRepository, AssetMeta, AssetRecord, AssetKind, FileLink, FileLinkRepository, SyncLink, SyncJob, SyncRepository, SyncState, AuthRepository } from "./repository";
+export type { ProjectRepository, ProjectListItem, ProjectQuery, AssetRepository, AssetMeta, AssetRecord, AssetKind, FileLink, FileLinkRepository, SyncLink, SyncJob, SyncRepository, SyncState, AuthRepository, PublishRepository, PublishRecord } from "./repository";
 export { StorageError } from "./repository";

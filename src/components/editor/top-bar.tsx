@@ -12,6 +12,7 @@ import { renameProject } from "@/lib/editor/commands/project";
 import { nextZoom } from "@/lib/editor/store";
 import { useEditor, useEditorStore } from "./editor-context";
 import { ExportDialog } from "./export-dialog";
+import { PublishDeskDialog } from "@/components/publish/publish-desk-dialog";
 import { OfflineStatus } from "@/components/pwa/offline-status";
 import { IconAction } from "./icon-action";
 import { ViewMenu } from "./view-menu";
@@ -313,6 +314,7 @@ export function TopBar() {
       <ZoomControls />
       <SaveTemplateDialog />
       <ExportDialog />
+      <PublishDeskDialog />
     </header>
   );
 }

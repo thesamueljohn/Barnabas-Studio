@@ -1,6 +1,6 @@
 # Future integrations (design notes only — nothing here is implemented)
 
-This file describes how two later capabilities could attach to Barnabas Studio without reshaping it. **No Postiz code, social-account connection, publishing, scheduling, WebSocket, CRDT or multiplayer code exists in the app.** The palette lists "Schedule and publish posts…" as a disabled, clearly labelled placeholder.
+This file describes how two later capabilities could attach to Barnabas Studio without reshaping it. **The Publishing Desk (Postiz) now exists for single posts (see README); the calendar and bulk scheduling below are still future. No WebSocket, CRDT or multiplayer code exists in the app.**
 
 ## 1. Publishing Desk (Postiz)
 

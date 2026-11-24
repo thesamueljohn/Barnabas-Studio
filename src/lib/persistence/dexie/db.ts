@@ -89,6 +89,22 @@ export interface BulkJobRow {
   doc: unknown;
 }
 
+/** A post sent (or attempted) through the Publishing Desk. Holds text and ids only, never image data. */
+export interface PublishDraftRow {
+  id: string;
+  createdAt: number;
+  projectId: string;
+  projectName: string;
+  mode: "draft" | "schedule";
+  scheduledAt?: string;
+  caption: string;
+  channels: { id: string; name: string; platform: string }[];
+  pageCount: number;
+  status: "sending" | "sent" | "failed";
+  postIds: string[];
+  error?: string;
+}
+
 export class StudioDB extends Dexie {
   projects!: EntityTable<ProjectRow, "id">;
   assets!: EntityTable<AssetRow, "id">;
@@ -99,6 +115,7 @@ export class StudioDB extends Dexie {
   syncLinks!: EntityTable<SyncLinkRow, "projectId">;
   syncJobs!: EntityTable<SyncJobRow, "id">;
   providerAuth!: EntityTable<AuthRow, "providerId">;
+  publishDrafts!: EntityTable<PublishDraftRow, "id">;
 
   constructor(name = "barnabas-studio") {
     super(name);
@@ -147,6 +164,19 @@ export class StudioDB extends Dexie {
       syncLinks: "projectId, providerId, state",
       syncJobs: "id, projectId, nextAttemptAt",
       providerAuth: "providerId",
+    });
+    // v7 (V4 Publishing Desk): posts sent to Postiz. Additive; no existing data changes.
+    this.version(7).stores({
+      projects: "id, kind, updatedAt, name",
+      assets: "id, kind, createdAt",
+      thumbnails: "id",
+      brandKits: "id",
+      bulkJobs: "id, updatedAt",
+      fileLinks: "projectId, savedAt",
+      syncLinks: "projectId, providerId, state",
+      syncJobs: "id, projectId, nextAttemptAt",
+      providerAuth: "providerId",
+      publishDrafts: "id, createdAt, projectId",
     });
   }
 }

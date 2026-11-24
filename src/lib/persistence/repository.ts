@@ -166,3 +166,25 @@ export interface ThumbnailRepository {
   put(projectId: string, dataUrl: string): Promise<void>;
   getMany(projectIds: readonly string[]): Promise<Map<string, string>>;
 }
+
+/** Posts sent through the Publishing Desk, newest first. */
+export interface PublishRecord {
+  id: string;
+  createdAt: number;
+  projectId: string;
+  projectName: string;
+  mode: "draft" | "schedule";
+  scheduledAt?: string;
+  caption: string;
+  channels: { id: string; name: string; platform: string }[];
+  pageCount: number;
+  status: "sending" | "sent" | "failed";
+  postIds: string[];
+  error?: string;
+}
+
+export interface PublishRepository {
+  put(record: PublishRecord): Promise<void>;
+  list(limit?: number): Promise<PublishRecord[]>;
+  remove(id: string): Promise<void>;
+}

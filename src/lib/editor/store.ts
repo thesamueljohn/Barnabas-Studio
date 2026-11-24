@@ -58,8 +58,10 @@ export interface EditorState {
   setStyleClipboard: (style: ElementStyle | null) => void;
   shortcutsOpen: boolean;
   exportOpen: boolean;
+  publishOpen: boolean;
   inspectorTab: "design" | "layers";
   setExportOpen: (open: boolean) => void;
+  setPublishOpen: (open: boolean) => void;
   setInspectorTab: (tab: "design" | "layers") => void;
   setEnteredGroup: (id: string | null) => void;
   setShortcutsOpen: (open: boolean) => void;
@@ -140,8 +142,10 @@ export function createEditorStore(initial: Project, repo: ProjectRepository, del
       setStyleClipboard: (styleClipboard) => set({ styleClipboard }),
       shortcutsOpen: false,
       exportOpen: false,
+      publishOpen: false,
       inspectorTab: "design",
       setExportOpen: (exportOpen) => set({ exportOpen }),
+      setPublishOpen: (publishOpen) => set({ publishOpen }),
       setInspectorTab: (inspectorTab) => set({ inspectorTab }),
       setEnteredGroup: (enteredGroupId) => set({ enteredGroupId }),
       setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),

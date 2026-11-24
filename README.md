@@ -64,7 +64,7 @@ After one online visit, a production build of the app opens, edits, saves and ex
 
 ## Known limitations
 
-- **Not built yet from the brief:** group/ungroup, per-span rich text styling, text background highlight, "Resize design" and "Preview" in the top bar, Share. Image variables, a Publishing Desk and cloud sync are not part of the MVP.
+- **Not built yet from the brief:** group/ungroup, per-span rich text styling, text background highlight, "Resize design" and "Preview" in the top bar, Share. Image variables are not part of the MVP.
 - Text boxes auto-grow with their content, so nothing is silently clipped; explicit overflow warnings arrive with bulk generation.
 - Edge snapping while *resizing* applies to unrotated selections; rotated elements resize freely (moving always snaps using rotated bounds).
 - "Crop" is zoom + pan + fit inside the frame, not a free crop rectangle. SVGs are drawn as images (not recolourable).
@@ -75,7 +75,7 @@ After one online visit, a production build of the app opens, edits, saves and ex
 - **Brand Kit:** one kit per browser; no import/export yet. A logo is an upload-library image, so deleting that upload makes the kit show "File removed". If the stored kit is unreadable, the page reports it and offers Retry rather than overwriting it.
 - **Bulk:** only *text* varies (no per-row images yet). Variable names are letters/digits/`_`/`-`. Very large batches at 3× can use a lot of memory because the ZIP is built in the browser; export in smaller batches if the tab slows. Editing a variation changes only the job, not your data file.
 - Data lives in this browser's IndexedDB; clearing site data deletes it. Stock "Photos" are not planned for the MVP.
-- The Publishing Desk (Postiz integration) is deliberately absent from the MVP.
+- The Publishing Desk sends single posts (one or several pages) as a Postiz draft or scheduled post. A calendar view and bulk scheduling aren't built yet.
 
 ## Setup
 
@@ -112,3 +112,16 @@ Google's sign-in lasts about an hour; the app then shows **Reconnect** (one clic
 
 ## Install as a desktop app
 Build and serve over **https** (or localhost), open the site in Chrome or Edge, and use *Settings → Desktop app → Install* (or the install icon in the address bar). Safari: Share → Add to Dock. The installed app opens in its own window, works offline, adds shortcuts (Templates, Bulk create, Brand Kit) and can open `.tbcs` project files when double-clicked (Chrome/Edge on desktop; the OS may ask which app to use the first time). Installation needs a production build: the service worker is off in development.
+
+## Publishing Desk (Postiz): setup for whoever deploys the app
+Barnabas Studio can hand finished pages to your team's [Postiz](https://postiz.com) (self-hosted or Postiz Cloud), which posts to the connected social accounts. It is off until the server has these three environment variables (server-only, never `NEXT_PUBLIC_`):
+
+| Variable | Value |
+| --- | --- |
+| `POSTIZ_API_URL` | `https://api.postiz.com/public/v1` for Postiz Cloud, or `https://<your-domain>/api/public/v1` when self-hosted. Must be https (http only for localhost). |
+| `POSTIZ_API_KEY` | Postiz → Settings → API key. Stays on the server. |
+| `PUBLISH_TEAM_PASSCODE` | A passcode you share with the team. It unlocks the Publishing Desk for 8 hours on that browser. Changing it (or the API key) signs everyone out. |
+
+Use: open a design → **Export → Send to Publishing Desk…**, unlock, tick the channels, write a caption, then save as a **draft** or **schedule** it. A summary line states exactly what will be sent, and nothing leaves the device until you press the button. Posts can't be sent "now" from here; schedule a few minutes ahead or publish the draft from Postiz. `/publish` lists what this device has sent.
+
+Good to know: Postiz allows about 30 API requests an hour (each page is one upload, plus a few per post), images go up one at a time and must be under about 4 MB (the app switches to JPEG automatically if a PNG is too big), and supported channels are X, LinkedIn (profile and page), Facebook, Instagram, Threads, Bluesky, Mastodon and Telegram. Connecting social accounts happens inside Postiz. The Publishing Desk needs a server, so it works on the deployed site (and `pnpm dev`), not from the offline copy. Not verified against a real Postiz account yet: only against Postiz's published API spec and a fake server.

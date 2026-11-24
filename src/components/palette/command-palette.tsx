@@ -31,7 +31,6 @@ interface Item {
   run: () => void | Promise<void>;
 }
 
-const SOON = "Coming in a later milestone";
 
 /**
  * Searchable command palette (Ctrl/Cmd+K). In the editor it also lists every editor command from the shared
@@ -133,7 +132,9 @@ function PaletteBody({ close }: { close: () => void }) {
       { id: "go-cloud", group: "Settings", label: "Google Drive and cloud backup", keywords: "connect cloud backup storage sync drive", run: go("/settings/storage") },
       ...(installable ? [{ id: "install-app", group: "Settings", label: "Install Barnabas Studio as an app", keywords: "desktop pwa install app window", run: () => void useInstall.getState().install() }] : []),
       { id: "go-app", group: "Settings", label: "Desktop app settings", keywords: "install pwa", run: go("/settings/app") },
-      { id: "publish", group: "File", label: "Schedule and publish posts…", keywords: "social postiz publish schedule", disabled: SOON, run: () => undefined },
+      editor
+        ? { id: "publish", group: "File", label: "Send to Publishing Desk…", keywords: "social postiz publish schedule post instagram", run: () => editor.getState().setPublishOpen(true) }
+        : { id: "publish", group: "File", label: "Publishing Desk", keywords: "social postiz publish schedule post history", run: go("/publish") },
       { id: "fonts", group: "Fonts", label: "Open font library", keywords: "google fonts typography install", run: () => useFontLibrary.getState().show() },
       { id: "go-fonts", group: "Settings", label: "Font settings", keywords: "installed google fonts remove", run: go("/settings/fonts") },
     );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, FileArchive, Loader2, TriangleAlert } from "lucide-react";
+import { Download, FileArchive, Loader2, Send, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -210,6 +210,22 @@ export function ExportDialog() {
             }}
           >
             <FileArchive /> Download project file (.tbcs)
+          </Button>
+        </div>
+
+        <div className="grid gap-1.5 border-t pt-3" data-testid="export-publish">
+          <span className="text-xs font-medium text-muted-foreground">Publishing Desk</span>
+          <p className="text-xs text-muted-foreground">Send pages to your team’s Postiz as a draft or a scheduled post. You review the channels and time before anything leaves this device.</p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="justify-self-start"
+            onClick={() => {
+              store.getState().setExportOpen(false);
+              store.getState().setPublishOpen(true);
+            }}
+          >
+            <Send /> Send to Publishing Desk…
           </Button>
         </div>
       </DialogContent>
