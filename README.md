@@ -77,6 +77,8 @@ After one online visit, a production build of the app opens, edits, saves and ex
 - Data lives in this browser's IndexedDB; clearing site data deletes it. Stock "Photos" are not planned for the MVP.
 - The Publishing Desk sends posts (one or several pages) as a Postiz draft or scheduled post, from a design or from a bulk job (one post per variation, caption from a spreadsheet column). `/publish` has a month calendar that reads what Postiz holds. Approvals and editing/deleting posts from here aren't built; do that in Postiz.
 
+> Hosting both apps (Vercel, Railway, keys): see [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Setup
 
 Requires Node 20+ and pnpm.
