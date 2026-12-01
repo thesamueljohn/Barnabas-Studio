@@ -92,25 +92,70 @@ docker compose -f docker-compose.yaml -f docker-compose.barnabas.yaml up -d --bu
 ```
 Put https in front (Caddy or nginx with Let's Encrypt, or Cloudflare) forwarding to port 4007. The first build takes a while and needs several GB of memory.
 
-### Option B: Railway (what you asked for; more manual, not verified)
-Railway does not run `docker-compose.yaml` directly; you create each service in one **project**:
+### Option B: Railway (chosen)
 
-1. railway.com → **New Project → Deploy from GitHub repo** → pick `barnabas-postiz`. This is the **app** service.
-2. In the project add: **PostgreSQL** (database plugin) and **Redis** (database plugin).
-3. Add Temporal's services (**New → Docker Image**):
-   - A second **PostgreSQL** for Temporal (keep it separate from the app's).
-   - `temporalio/auto-setup:1.28.1` with variables `DB=postgres12`, `DB_PORT`, `POSTGRES_USER`, `POSTGRES_PWD`, `POSTGRES_SEEDS` (the Temporal Postgres's private host), `TEMPORAL_NAMESPACE=default`, and the same `DYNAMIC_CONFIG_FILE_PATH`/Elasticsearch settings as the compose file. The compose file uses Elasticsearch (`elasticsearch:7.17.27`, needs about 1 GB RAM). Running Temporal on Postgres alone (`ENABLE_ES=false`) should also work and is cheaper, but I have not tested it.
-4. **App service → Variables** (use Railway's `${{Service.VARIABLE}}` references so you don't copy passwords):
-   - `RAILWAY_DOCKERFILE_PATH=Dockerfile.dev` (builds the fork from source)
-   - `PORT=5000`
-   - `DATABASE_URL` and `REDIS_URL` from the Postgres and Redis services
-   - `TEMPORAL_ADDRESS=<temporal private host>:7233`
-   - Everything in the table in section 5.
-5. **App service → Settings → Networking → Generate Domain** (or add your own). Then set `MAIN_URL`, `FRONTEND_URL` to `https://<that domain>` and `NEXT_PUBLIC_BACKEND_URL` to the same plus `/api`. Redeploy.
-6. Uploads: add a **Volume** to the app service mounted at `/uploads`, or use Cloudflare R2 (`STORAGE_PROVIDER=cloudflare` and the `CLOUDFLARE_*` variables) so images survive redeploys.
-7. Check build memory: the build asks Node for 4 GB. If Railway's plan limits builds below that, the build fails; build on a bigger machine and push an image instead (Option A is easier).
+Four services in one Railway project. The settings were checked against the fork's code, the Temporal start-up script and Railway's docs, but **nobody has run this deployment yet**.
 
-Railway is usage-billed: expect 5–6 always-on services. Check their current pricing before committing.
+**Before you start**
+- You need a paid plan (Hobby or higher): Free and Trial give 0.5 to 1 GB of memory per service, too little for this.
+- Cost is usage-based (listed at about $10 per GB of memory and $20 per vCPU per month). My rough estimate for this stack is $30 to $45 a month; watch the usage page in the first week.
+- Have a domain you control (e.g. `publish.yourdomain.org`). The login cookie is set on the parent domain, so on a default `*.up.railway.app` address sign-in may fail.
+
+**1. Postgres and Redis.** New project, then **+ New → Database → PostgreSQL**, then **+ New → Database → Redis**. Keep the names `Postgres` and `Redis` (the references below use them).
+
+**2. Temporal.** **+ New → Docker Image** → `temporalio/auto-setup:1.28.1`. Name the service `Temporal`. No public domain. Variables (Raw Editor):
+```
+DB=postgres12
+DB_PORT=${{Postgres.PGPORT}}
+POSTGRES_USER=${{Postgres.PGUSER}}
+POSTGRES_PWD=${{Postgres.PGPASSWORD}}
+POSTGRES_SEEDS=${{Postgres.PGHOST}}
+ENABLE_ES=false
+SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES=true
+BIND_ON_IP=0.0.0.0
+TEMPORAL_BROADCAST_ADDRESS=127.0.0.1
+TEMPORAL_ADDRESS=127.0.0.1:7233
+```
+It creates its own `temporal` and `temporal_visibility` databases inside the same Postgres. Elasticsearch is not needed. `SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES=true` matters: without it Temporal adds two sample text attributes that leave no room for the two Postiz creates, and the app fails to start. Wait until its logs say the server started.
+
+**3. The app.** **+ New → GitHub Repo** → `thesamueljohn/barnabas-postiz`, branch `main`. Name it `Publishing`. Variables (replace the domain and secret):
+```
+RAILWAY_DOCKERFILE_PATH=Dockerfile.dev
+PORT=3000
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+REDIS_URL=${{Redis.REDIS_URL}}
+TEMPORAL_ADDRESS=${{Temporal.RAILWAY_PRIVATE_DOMAIN}}:7233
+TEMPORAL_NAMESPACE=default
+MAIN_URL=https://publish.yourdomain.org
+FRONTEND_URL=https://publish.yourdomain.org
+NEXT_PUBLIC_BACKEND_URL=https://publish.yourdomain.org/api
+BACKEND_INTERNAL_URL=http://localhost:3000
+JWT_SECRET=<the random value from section 0>
+IS_GENERAL=true
+DISABLE_REGISTRATION=false
+STORAGE_PROVIDER=local
+UPLOAD_DIRECTORY=/uploads
+NEXT_PUBLIC_UPLOAD_DIRECTORY=/uploads
+API_LIMIT=600
+```
+`PORT=3000` is for the backend inside the container. Do **not** set it to 5000: nginx already listens there.
+
+**4. Storage.** Right-click the `Publishing` service → **Attach volume** → mount path `/uploads`. Without it uploaded images disappear on every deploy.
+
+**5. Domain.** `Publishing` → **Settings → Networking → Custom Domain** → your domain, **target port 5000** → add the DNS record Railway shows at your domain provider. Redeploy after the domain works.
+
+**6. First start.** The first build is slow. The start-up command creates the database tables itself. If the app starts before Temporal is ready, restart the `Publishing` service once. Then open your domain, create your account, and set `DISABLE_REGISTRATION=true`.
+
+**If something fails**
+| Symptom | Likely cause |
+| --- | --- |
+| Build runs out of memory | the build asks Node for 4 GB; check the plan's limits |
+| 502 on the domain | target port is not 5000, or the app is still starting |
+| Page loads but sign-in or API calls fail | `PORT` is not `3000`, or the URL variables don't match the domain |
+| Log mentions "search attribute" | `SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES` was missing on first start; delete the `temporal` and `temporal_visibility` databases and restart Temporal |
+| Cannot reach Temporal | service name differs from `Temporal`, or it is still starting |
+
+There are also third-party "Postiz" templates on railway.com that wire these services together. I have not inspected them; if you use one, switch its app service to your repo and compare its variables with the ones above.
 
 ---
 
