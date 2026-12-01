@@ -99,7 +99,9 @@ Four services in one Railway project. The settings were checked against the fork
 **Before you start**
 - You need a paid plan (Hobby or higher): Free and Trial give 0.5 to 1 GB of memory per service, too little for this.
 - Cost is usage-based (listed at about $10 per GB of memory and $20 per vCPU per month). My rough estimate for this stack is $30 to $45 a month; watch the usage page in the first week.
-- Have a domain you control (e.g. `publish.yourdomain.org`). The login cookie is set on the parent domain, so on a default `*.up.railway.app` address sign-in may fail.
+- A domain is optional. Railway's free `*.up.railway.app` address works only with the fork's `barnabas/cookie-domain` fix merged into `main` (without it the browser refuses the login cookie). Studio's `vercel.app` address cannot be used for this app.
+
+**Create the account** (you do this yourself): go to railway.com → sign in with GitHub → authorize → choose the Hobby plan and add a payment card. When adding the repository, allow Railway's GitHub app to access `barnabas-postiz`.
 
 **1. Postgres and Redis.** New project, then **+ New → Database → PostgreSQL**, then **+ New → Database → Redis**. Keep the names `Postgres` and `Redis` (the references below use them).
 
@@ -142,7 +144,7 @@ API_LIMIT=600
 
 **4. Storage.** Right-click the `Publishing` service → **Attach volume** → mount path `/uploads`. Without it uploaded images disappear on every deploy.
 
-**5. Domain.** `Publishing` → **Settings → Networking → Custom Domain** → your domain, **target port 5000** → add the DNS record Railway shows at your domain provider. Redeploy after the domain works.
+**5. Domain.** `Publishing` → **Settings → Networking → Generate Domain** (free), **target port 5000**. Put that exact `https://….up.railway.app` address in `MAIN_URL`, `FRONTEND_URL` and `NEXT_PUBLIC_BACKEND_URL` (plus `/api`), then redeploy. With your own domain use **Custom Domain** instead and add the DNS record Railway shows.
 
 **6. First start.** The first build is slow. The start-up command creates the database tables itself. If the app starts before Temporal is ready, restart the `Publishing` service once. Then open your domain, create your account, and set `DISABLE_REGISTRATION=true`.
 
